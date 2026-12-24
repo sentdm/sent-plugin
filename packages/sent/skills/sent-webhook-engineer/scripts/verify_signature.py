@@ -83,7 +83,9 @@ def compute_signature(secret: str, webhook_id: str, timestamp: str, raw_body: by
 def signature_matches(secret: str, webhook_id: str, timestamp: str, raw_body: bytes, header: str) -> bool:
     """Constant-time comparison of a received signature header."""
     expected = compute_signature(secret, webhook_id, timestamp, raw_body)
-    return hmac.compare_digest(expected, header.strip())
+    if not header.isascii():
+        return False
+    return any(hmac.compare_digest(expected, token) for token in header.split())
 
 
 def timestamp_fresh(timestamp: str, now: int | None = None, tolerance: int = TOLERANCE_SECONDS) -> bool:
@@ -112,7 +114,7 @@ def _self_test() -> int:
         {
             "field": "message",
             "event": "message.delivered",
-            "value": {
+            "payload": {
                 "message_id": "8ba7b830-9dad-11d1-80b4-00c04fd430c8",
                 "message_status": "DELIVERED",
                 "channel": "sms",

@@ -14,18 +14,18 @@
         "sent-two-way-messaging",
         "sent-webhook-engineer"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "docs.index.template_definition_listed",
           "extractor": "contains",
-          "pattern": "https://docs.sent.dm/llms/reference/api/template-definition.txt",
+          "pattern": "https://docs.sent.dm/reference/api/template-definition.md",
           "expected": true
         },
         {
           "fact": "docs.index.webhook_events_listed",
           "extractor": "contains",
-          "pattern": "https://docs.sent.dm/llms/start/webhooks/event-types.txt",
+          "pattern": "https://docs.sent.dm/start/webhooks/event-types.md",
           "expected": true
         }
       ]
@@ -50,7 +50,7 @@
         "waba-embedded-signup",
         "waba-template-author"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": []
     },
     {
@@ -62,13 +62,43 @@
         "template-builder-ui",
         "waba-template-author"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
-          "fact": "template.body_max_length",
+          "fact": "template.body_max_length.multiChannel",
           "extractor": "regex_int",
-          "pattern": "Body text[^\\n]*Maximum (\\d+) characters",
+          "pattern": "Body length \\| (\\d+) characters for the `multiChannel`, `sms` and `whatsapp` bodies",
           "expected": 1024
+        },
+        {
+          "fact": "template.body_max_length.sms",
+          "extractor": "regex_int",
+          "pattern": "Body length \\| (\\d+) characters for the `multiChannel`, `sms` and `whatsapp` bodies",
+          "expected": 1024
+        },
+        {
+          "fact": "template.body_max_length.whatsapp",
+          "extractor": "regex_int",
+          "pattern": "Body length \\| (\\d+) characters for the `multiChannel`, `sms` and `whatsapp` bodies",
+          "expected": 1024
+        },
+        {
+          "fact": "template.body_max_length.rcs",
+          "extractor": "regex_int",
+          "pattern": "Body length \\| [^\\n]*?(\\d+) for an `rcs` body",
+          "expected": 3072
+        },
+        {
+          "fact": "template.body_max_length.mms",
+          "extractor": "regex_int",
+          "pattern": "Body length \\| [^\\n]*?(\\d+) for an `mms` body",
+          "expected": 1600
+        },
+        {
+          "fact": "template.channel_strategy",
+          "extractor": "contains",
+          "pattern": "an explicit `sms` + `whatsapp` pair, with **both** present",
+          "expected": true
         },
         {
           "fact": "template.button_total_limit",
@@ -89,9 +119,11 @@
         "sent-two-way-messaging",
         "sent-webhook-engineer",
         "sender-profile-architect",
-        "waba-embedded-signup"
+        "waba-embedded-signup",
+        "template-builder-ui",
+        "waba-template-author"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "webhook.message_delivered_event",
@@ -100,9 +132,27 @@
           "expected": true
         },
         {
-          "fact": "webhook.template_event_omitted",
+          "fact": "webhook.template_event_published",
           "extractor": "contains",
-          "pattern": "omitted for template events",
+          "pattern": "on every template event whose status maps to a published sub-type",
+          "expected": true
+        },
+        {
+          "fact": "webhook.template_event_optional",
+          "extractor": "contains",
+          "pattern": "Omitted when the status has no published sub-type",
+          "expected": true
+        },
+        {
+          "fact": "webhook.version2_delivery_id",
+          "extractor": "contains",
+          "pattern": "`webhook-id` | ID of the message, identical on every attempt at that event",
+          "expected": true
+        },
+        {
+          "fact": "webhook.version1_delivery_id",
+          "extractor": "contains",
+          "pattern": "`X-Webhook-Event-ID` | UUID of the event",
           "expected": true
         }
       ]
@@ -118,7 +168,7 @@
         "sms-10dlc-registration",
         "waba-embedded-signup"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "profile.organization_scope_header",
@@ -142,7 +192,7 @@
         "waba-embedded-signup",
         "waba-template-author"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "waba.id_field",
@@ -170,7 +220,7 @@
         "sent-messaging",
         "sent-routing-strategist"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "routing.multiple_explicit_channels",
@@ -194,7 +244,7 @@
         "migrate-to-sent",
         "sent-integration-starter"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "sdk.typescript_package",
@@ -248,7 +298,7 @@
         "sent-integration-starter",
         "sent-profile-provisioning"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "credentials.per_request_client",
@@ -273,7 +323,7 @@
         "sent-integration-starter",
         "sent-profile-provisioning"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "idempotency.cache_duration",
@@ -298,7 +348,7 @@
         "sent-integration-starter",
         "sent-webhook-engineer"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "webhook.signature_tolerance_seconds",
@@ -307,9 +357,21 @@
           "expected": true
         },
         {
-          "fact": "webhook.rotation_no_overlap",
+          "fact": "webhook.rotation_signing",
           "extractor": "contains",
-          "pattern": "old secret is invalid",
+          "pattern": "knows the old secret can start rejecting deliveries immediately",
+          "expected": true
+        },
+        {
+          "fact": "webhook.rotation_receiver",
+          "extractor": "contains",
+          "pattern": "briefly trust both secrets while confirming the new one works",
+          "expected": true
+        },
+        {
+          "fact": "webhook.rotation_compromised",
+          "extractor": "contains",
+          "pattern": "may have leaked, stop accepting it immediately",
           "expected": true
         }
       ]
@@ -323,7 +385,7 @@
         "sent-two-way-messaging",
         "sent-webhook-engineer"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "webhook.auto_disable_threshold",
@@ -347,7 +409,7 @@
         "migrate-to-sent",
         "sent-two-way-messaging"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "consent.contact_channel_agnostic",
@@ -365,19 +427,25 @@
     },
     {
       "id": "profile-provisioning",
-      "url": "https://docs.sent.dm/llms/start/advanced/sub-account-profiles-api.txt",
+      "url": "https://docs.sent.dm/llms/start/advanced/sender-profiles-api.txt",
       "kind": "documentation",
       "affected_skills": [
         "migrate-to-sent",
         "sent-profile-provisioning",
         "sender-profile-architect"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
-          "fact": "profile.callback_single_attempt",
+          "fact": "profile.create_without_callback",
           "extractor": "contains",
-          "pattern": "calls the webhook once and does not retry",
+          "pattern": "`POST /v3/sender-profiles`: one call, no completion step and no callback to receive",
+          "expected": true
+        },
+        {
+          "fact": "profile.legacy_deprecated",
+          "extractor": "contains",
+          "pattern": "The `/v3/profiles` endpoints and the profile-campaign endpoints under them are deprecated",
           "expected": true
         },
         {
@@ -395,7 +463,7 @@
       "affected_skills": [
         "sms-10dlc-registration"
       ],
-      "last_verified": "2026-08-09",
+      "last_verified": "2026-12-24",
       "checks": [
         {
           "fact": "10dlc.tcr_submission",
@@ -417,60 +485,57 @@
       "kind": "documentation",
       "affected_skills": [
         "sent",
-        "sent-feedback",
+        "sent-account-readiness",
+        "sent-analytics",
         "sent-compliance",
+        "sent-contacts",
+        "sent-feedback",
+        "sent-messaging",
+        "sent-onboarding",
         "sent-profile-provisioning",
-        "sent-account-readiness"
+        "sent-templates",
+        "waba-embedded-signup"
       ],
-      "last_verified": "2026-10-02",
+      "last_verified": "2026-12-24",
       "checks": [
         {
-          "fact": "mcp.catalog.compliance.requirements.listed",
-          "extractor": "contains",
-          "pattern": "<code>compliance.requirements</code>",
-          "expected": true
-        },
-        {
-          "fact": "mcp.catalog.compliance.setup_plan.listed",
-          "extractor": "contains",
-          "pattern": "<code>compliance.setup_plan</code>",
-          "expected": true
-        },
-        {
-          "fact": "mcp.catalog.feedback.send.listed",
-          "extractor": "contains",
-          "pattern": "<code>feedback.send</code>",
-          "expected": true
-        },
-        {
-          "fact": "mcp.catalog.sender_profiles.create.listed",
-          "extractor": "contains",
-          "pattern": "<code>sender_profiles.create</code>",
-          "expected": true
-        },
-        {
-          "fact": "mcp.catalog.sender_profiles.delete.listed",
-          "extractor": "contains",
-          "pattern": "<code>sender_profiles.delete</code>",
-          "expected": true
-        },
-        {
-          "fact": "mcp.catalog.sender_profiles.get.listed",
-          "extractor": "contains",
-          "pattern": "<code>sender_profiles.get</code>",
-          "expected": true
-        },
-        {
-          "fact": "mcp.catalog.sender_profiles.list.listed",
-          "extractor": "contains",
-          "pattern": "<code>sender_profiles.list</code>",
-          "expected": true
-        },
-        {
-          "fact": "mcp.catalog.sender_profiles.update.listed",
-          "extractor": "contains",
-          "pattern": "<code>sender_profiles.update</code>",
-          "expected": true
+          "fact": "mcp.catalog.published_tools",
+          "extractor": "regex_set",
+          "pattern": "<li>\\s*<code>([a-z0-9_]+(?:\\.[a-z0-9_]+)+)</code>",
+          "expected": [
+            "account.get",
+            "balance.get",
+            "channels.whatsapp.signup_link",
+            "compliance.requirements",
+            "compliance.setup_plan",
+            "contacts.create_many",
+            "contacts.delete",
+            "contacts.get",
+            "contacts.list",
+            "contacts.message_summary",
+            "dashboard.contacts",
+            "dashboard.deliverability",
+            "dashboard.messages_sent",
+            "feedback.send",
+            "messages.activities.list",
+            "messages.get",
+            "messages.send",
+            "numbers.lookup",
+            "onboarding.auto_charge.set",
+            "onboarding.business.lookup",
+            "onboarding.business.submit",
+            "onboarding.payment_method.link",
+            "onboarding.status",
+            "sender_profiles.create",
+            "sender_profiles.delete",
+            "sender_profiles.get",
+            "sender_profiles.list",
+            "sender_profiles.update",
+            "templates.delete",
+            "templates.get",
+            "templates.get_by_name",
+            "templates.list"
+          ]
         }
       ]
     }

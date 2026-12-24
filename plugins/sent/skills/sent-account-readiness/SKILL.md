@@ -1,6 +1,6 @@
 ---
 name: sent-account-readiness
-description: Checks the authorized Sent account, organization and Sender Profile scope, balance, onboarding/KYC status, and readiness with the Sent MCP tools. Use when a user asks whether the account can send, what the MCP connection authorized, whether funds are sufficient, why onboarding is blocked, or for a preflight check before a mutation or channel launch. Route remediation to the relevant onboarding or compliance skill.
+description: Check Sent account scope, balance, KYC status and readiness without changing the account. Use for send preflight, onboarding blockers and whether a skipped step like automatic recharge affects completion. Route billing changes and business submission to sent-onboarding.
 ---
 
 # Sent Account Readiness
@@ -19,7 +19,7 @@ An organization grant may select an owned Sender Profile with the tool schema's 
 
 1. Use `account.get` to identify the authorized account context and surface the selected organization and Sender Profile. Return only the minimum account fields needed for the task.
 2. Use `balance.get` before high-volume sends or when insufficient funds may block messaging. Report the currency and returned timestamp or freshness information when available. An account with no own balance row returns `balance: 0` and `initialized: false`; distinguish this from the returned effective balance under profile/organization billing inheritance.
-3. Use `onboarding.status` to identify incomplete, pending, approved, or blocked onboarding steps. Preserve the distinction between an observed status and a remediation action. Its `found`/`item` envelope can return `found: false` when no conversion flow exists; that is not a tool error or proof of approval.
+3. Read `onboarding.status`. A response of `found: false` means the account does not exist. Otherwise inspect `item.onboarded`, `kyc` and the `business`, `payment_method` and `auto_charge` steps. Verification and a payment method determine onboarding. The recharge choice is separate. A profile sees its organization's status. When `actionable` is false, use the step's `dashboardUrl` for remediation.
 
 Mask identifiers where practical. Do not repeat account, KYC, contact, or billing details unnecessarily.
 
@@ -27,6 +27,7 @@ Mask identifiers where practical. Do not repeat account, KYC, contact, or billin
 
 This skill diagnoses readiness but does not mutate onboarding state.
 
+- Route unfinished business verification, card setup or automatic recharge to `sent-onboarding`. In ChatGPT and Codex, report the step and direct the user to the Sent Dashboard. Do not follow `nextTool` for these steps.
 - Route live SMS market requirements and setup calls to `sent-compliance`.
 - Route Sender Profile boundary or tenancy design to `sender-profile-architect`.
 - Route US A2P registration preparation to `sms-10dlc-registration`.

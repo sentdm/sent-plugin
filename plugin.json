@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sent",
-  "version": "0.3.0",
-  "description": "Send and manage SMS, WhatsApp, and RCS messages with Sent. Register US A2P 10DLC brands and campaigns, author WhatsApp templates, launch RCS agents, build webhooks, analyze deliverability, and migrate from other messaging providers.",
+  "version": "1.1.0",
+  "description": "Draft AI voice and messaging agents with Sent Agents enabled. Plan an AI receptionist, appointment reminders or customer follow-ups. Deploy agents through the Sent Dashboard or API. Use Sent MCP to send and schedule messages, troubleshoot delivery failures and prepare A2P 10DLC registration. Includes API integration and Twilio migration guides.",
   "author": {
     "name": "Sent",
     "url": "https://sent.dm"
@@ -12,6 +12,13 @@
   "license": "MIT",
   "keywords": [
     "sent",
+    "sent-agents",
+    "ai-agents",
+    "voice",
+    "voice-agents",
+    "conversational-ai",
+    "ai-receptionist",
+    "business-messaging",
     "sms",
     "sms-api",
     "whatsapp",
@@ -20,21 +27,13 @@
     "rcs",
     "rbm",
     "rcs-business-messaging",
-    "business-messaging",
-    "a2p",
-    "10dlc",
-    "tcr",
-    "sms-compliance",
+    "two-way-messaging",
     "otp",
     "message-templates",
-    "webhooks",
+    "a2p",
+    "10dlc",
     "deliverability",
-    "two-way-messaging",
-    "scheduled-messaging",
-    "contacts",
-    "messaging-analytics",
-    "api-integration",
-    "cpaas-migration",
+    "webhooks",
     "mcp",
     "agent-skills"
   ],
@@ -42,8 +41,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Sent",
-        "shortDescription": "SMS, WhatsApp & RCS messaging",
-        "longDescription": "Send SMS, WhatsApp, and RCS messages and manage contacts, templates, Sender Profiles, and analytics through the Sent MCP server. Specialist skills cover US A2P 10DLC registration, WhatsApp Business (WABA) templates and embedded signup, RCS agent launch, webhook receivers with signature verification, channel routing, two-way messaging, delivery diagnosis, SDK integration, and staged migration from another CPaaS provider.",
+        "shortDescription": "AI voice and messaging agents",
+        "longDescription": "Draft AI agents that answer calls, exchange messages and complete tasks using the tools your business already uses. Working with a live account requires Sent authorization.\n\nWith Sent Agents enabled, describe what you want an agent to accomplish in plain language. Create an AI receptionist that answers calls, checks availability, reschedules appointments and sends confirmations by text. Build an outbound agent that qualifies leads, follows up with prospects and transfers interested callers to your team. Review the draft before deploying it through the Sent Dashboard or API.\n\nUse Sender Profiles to separate the numbers, contacts and conversations of businesses on your platform. Agent actions depend on the channels and tools you connect.\n\nYou can also build directly on Sent’s Messaging and Voice APIs. Add two-way SMS, MMS, WhatsApp, RCS and phone calls to your application. From ChatGPT or Codex, use Sent MCP to find phone numbers, connect WhatsApp Business, import contacts, create templates, schedule messages, read replies and investigate delivery failures.\n\nUse the plugin’s 23 skills to integrate Sent into your application, configure automatic message routing, verify webhook signatures, prepare US A2P 10DLC registration, launch RCS messaging or migrate from Twilio.",
         "developerName": "Sent",
         "category": "Productivity",
         "capabilities": [
@@ -55,9 +54,9 @@
         "privacyPolicyURL": "https://www.sent.dm/en/legal/privacy-policy",
         "termsOfServiceURL": "https://www.sent.dm/en/legal/terms-of-service",
         "defaultPrompt": [
-          "Use $sent-integration-starter to review how this application should integrate Sent safely.",
-          "Use $sent-routing-strategist to explain the safest channel and reroute policy for this workflow.",
-          "Use $migrate-to-sent to plan a staged migration from our current messaging provider."
+          "Use $sent-agents to outline an AI agent that answers calls and follows up by SMS.",
+          "Use $waba-template-author to draft a WhatsApp appointment reminder with a reschedule button.",
+          "Use $sent-routing-strategist to explain how to fall back from RCS to SMS without duplicate texts."
         ],
         "logo": "./assets/logo.svg",
         "composerIcon": "./assets/logo.svg"

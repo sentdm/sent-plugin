@@ -21,3 +21,12 @@ cases:
   - query: Send free-form text without any existing template.
     expect: trigger
     rationale: Explain template-only sends and find a real template before execution.
+  - query: "My accepted message later showed BUSINESS_035. Why was it blocked?"
+    expect: trigger
+    rationale: Check the message timeline and onboarding restrictions.
+  - query: "Text one customer an appointment reminder tomorrow with my approved template."
+    expect: trigger
+    rationale: A scheduled text is a single message operation.
+  - query: "Build an AI voice agent that texts customers after the call."
+    expect: no_trigger
+    rationale: A follow-up that is part of an agent goal belongs to sent-agents.

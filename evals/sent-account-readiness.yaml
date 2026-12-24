@@ -15,3 +15,9 @@ cases:
   - query: "Onboarding is blocked; tell me the status and help me prepare the right channel-specific remediation."
     expect: ambiguous
     rationale: Readiness inspection should trigger first, then route remediation to the relevant SMS, WhatsApp, RCS, or Sender Profile skill.
+  - query: "Does skipping automatic recharge prevent me from finishing onboarding?"
+    expect: trigger
+    rationale: Read the onboarding steps without changing the billing choice.
+  - query: "Get a link to add a payment card to the organization."
+    expect: no_trigger
+    rationale: The card setup flow belongs to sent-onboarding.

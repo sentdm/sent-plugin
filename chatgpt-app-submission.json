@@ -3,8 +3,8 @@
   "schema_version": 1,
   "app_info": {
     "display_name": "Sent",
-    "subtitle": "Business messaging workflows",
-    "description": "Connect your Sent account to send, schedule, and track SMS, WhatsApp, and RCS messages, manage contacts, templates, and Sender Profiles, inspect SMS compliance requirements, report authorized feedback, and review account readiness and messaging analytics.",
+    "subtitle": "AI voice and messaging agents",
+    "description": "Draft agents for phone calls and messaging with Sent Agents enabled. Send and manage SMS, WhatsApp and RCS messages directly from ChatGPT with Sent.\n\nDescribe what you want your agent to do. Draft an AI receptionist that answers calls, checks a connected calendar, books appointments and texts customers a confirmation. Or build an outbound agent that follows up with leads, qualifies prospects and transfers calls to your team. Customize its instructions, greeting and language, then review the draft before deploying it through Sent.\n\nIf you run a software platform, give each business its own agent, phone number and connected tools. Sent runs the agents and keeps each business’s conversations, contacts and permissions separate.\n\nYou can also use Sent directly in ChatGPT to import contacts, connect WhatsApp Business, create message templates and schedule reminders or order updates up to 30 days ahead. Read customer replies, check whether a message was delivered and investigate failed deliveries.\n\nFind phone numbers, review registration requirements by country and business verification status, manage Sender Profiles and monitor message volume and deliverability.",
     "category": "BUSINESS"
   },
   "tools": {
@@ -315,7 +315,7 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Changes profile identity fields supplied by the operator.",
+        "read_only_justification": "Changes identity fields or notification preferences on a Sender Profile.",
         "open_world_justification": "Updates private Sent profile data only.",
         "destructive_justification": "Does not delete the profile or tear down messaging routes."
       }
@@ -330,6 +330,174 @@
         "read_only_justification": "Soft-deletes a profile and tears down its messaging configuration.",
         "open_world_justification": "Can disconnect WhatsApp and release external carrier numbers.",
         "destructive_justification": "Can remove live routing and messaging capability."
+      }
+    },
+    "agents.create": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Creates a draft from a goal.",
+        "open_world_justification": "The composer may consult public business information.",
+        "destructive_justification": "Drafting leaves existing agents and conversations unchanged."
+      }
+    },
+    "agents.get": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads one agent, its draft and readiness.",
+        "open_world_justification": "Reads account data inside Sent.",
+        "destructive_justification": "Leaves the running version and draft intact."
+      }
+    },
+    "agents.update": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Revises an agent draft or answers a composer question.",
+        "open_world_justification": "The composer can research the business online.",
+        "destructive_justification": "Edits leave the deployed version running."
+      }
+    },
+    "agents.add_contacts": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Assigns contacts to an agent and creates missing contacts.",
+        "open_world_justification": "A live agent can start conversations with recipients immediately.",
+        "destructive_justification": "Adds assignments and preserves existing conversations."
+      }
+    },
+    "channels.whatsapp.signup_link": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Creates and stores a signup link for the selected account.",
+        "open_world_justification": "Sent creates the link locally. The user opens it to connect through Meta.",
+        "destructive_justification": "Issuing the link leaves the current account connection in place."
+      }
+    },
+    "contacts.opt_out": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Records a contact opt-out on the selected profile.",
+        "open_world_justification": "Updates consent within Sent.",
+        "destructive_justification": "Blocks future sends and cannot restore consent."
+      }
+    },
+    "conversations.get": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads a page of messages for one contact.",
+        "open_world_justification": "Reads private conversation history from Sent.",
+        "destructive_justification": "Leaves messages and read status unchanged."
+      }
+    },
+    "numbers.list": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Lists the account’s numbers, sender IDs and capabilities.",
+        "open_world_justification": "Reads the account inventory stored by Sent.",
+        "destructive_justification": "Leaves numbers and routes unchanged."
+      }
+    },
+    "onboarding.auto_charge.set": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Changes the organization’s automatic recharge setting.",
+        "open_world_justification": "Turning on recharge can charge the card through the payment processor.",
+        "destructive_justification": "The setting can be changed again without removing a payment method."
+      }
+    },
+    "onboarding.business.lookup": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Suggests business details without saving them to the account.",
+        "open_world_justification": "Searches public registries and the web.",
+        "destructive_justification": "Leaves verification and registration records unchanged."
+      }
+    },
+    "onboarding.business.submit": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Saves business and contact details for verification.",
+        "open_world_justification": "Updates the organization within Sent.",
+        "destructive_justification": "Keeps the account and supports corrected submissions."
+      }
+    },
+    "onboarding.payment_method.link": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Returns a link without adding or replacing a card.",
+        "open_world_justification": "The user starts payment setup by opening the link.",
+        "destructive_justification": "Leaves saved cards and the default payment method intact."
+      }
+    },
+    "templates.create": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Saves a new message template and optionally submits it for review.",
+        "open_world_justification": "Review may send WhatsApp content to Meta.",
+        "destructive_justification": "Adds a template without replacing existing templates or sending messages."
+      }
+    },
+    "webhooks.list": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Lists endpoint hosts, status and subscriptions.",
+        "open_world_justification": "Reads configuration without contacting webhook hosts.",
+        "destructive_justification": "Leaves endpoints and signing secrets unchanged."
       }
     }
   },
@@ -351,27 +519,27 @@
       "expected_output_url": null
     },
     {
-      "description": "Create, inspect, summarize, and remove a disposable sandbox contact.",
-      "user_prompt": "Using the dedicated sandbox phone number in the review account, prepare one new contact, show me the exact number before creation, inspect its message summary, and then ask separately before deleting it.",
+      "description": "Find numbers that support voice and SMS.",
+      "user_prompt": "Which of my Sent numbers can take calls and send and receive SMS? Show pending channels separately.",
       "file_attachment_urls": null,
-      "tools_triggered": "contacts.create_many, contacts.list, contacts.get, contacts.message_summary, contacts.delete",
-      "expected_output": "Requests confirmation immediately before creation and deletion, keeps phone-number output minimized, and reports each account-scoped result.",
+      "tools_triggered": "numbers.list",
+      "expected_output": "Identify numbers with active voice and two-way SMS. List pending channels separately and mask phone numbers.",
       "expected_output_url": null
     },
     {
-      "description": "Send one sandbox message and distinguish acceptance from delivery.",
-      "user_prompt": "Using an approved test template and the dedicated sandbox recipient, prepare one SMS, show me the exact payload for confirmation, send it, and then check its delivery activity.",
+      "description": "Check message counts for a sample contact.",
+      "user_prompt": "Find the contact named Demo Taylor and summarize their messages by channel. Leave the contact unchanged.",
       "file_attachment_urls": null,
-      "tools_triggered": "templates.get_by_name, messages.send, messages.get, messages.activities.list",
-      "expected_output": "Requests confirmation immediately before sending, reports the message as queued or accepted rather than delivered, and then returns the latest lifecycle status.",
+      "tools_triggered": "contacts.list, contacts.message_summary",
+      "expected_output": "Report channel counts for the matching sample contact without including message bodies or inferring consent.",
       "expected_output_url": null
     },
     {
-      "description": "Run a live number lookup and review account messaging analytics.",
-      "user_prompt": "Look up the dedicated sandbox phone number, then summarize message volume, deliverability, and contact count for my Sent account.",
+      "description": "Compare messaging metrics across time periods.",
+      "user_prompt": "Summarize SMS and WhatsApp volume for the last seven complete UTC days, all-time deliverability and current contact count.",
       "file_attachment_urls": null,
-      "tools_triggered": "numbers.lookup, dashboard.messages_sent, dashboard.deliverability, dashboard.contacts",
-      "expected_output": "Discloses that the phone number is sent to an external lookup provider and returns customer-scoped lookup and analytics results.",
+      "tools_triggered": "dashboard.messages_sent, dashboard.deliverability, dashboard.contacts",
+      "expected_output": "Count delivered or read messages in the requested window. Label deliverability as all-time and contact count as current.",
       "expected_output_url": null
     }
   ],

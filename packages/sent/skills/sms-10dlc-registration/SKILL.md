@@ -5,6 +5,8 @@ description: Prepares and validates Sent US A2P 10DLC brand and campaign registr
 
 # SMS 10DLC Registration
 
+In ChatGPT and Codex, use placeholders for tax IDs (including EINs), other government identifiers and identity documents. Never ask for the values, read them from files, display them or send them to a tool. If required, have the user verify them and finish registration in the Sent Dashboard.
+
 Use this skill for US A2P SMS over 10-digit long codes. Keep three shapes apart; they have different field names and use-case values:
 
 | Shape | Used for | Field names | 2FA use case | `MIXED` / `LOW_VOLUME` |
@@ -15,7 +17,9 @@ Use this skill for US A2P SMS over 10-digit long codes. Keep three shapes apart;
 
 For current field and document requirements or an exact SMS setup call, use `sent-compliance` before preparing the registration evidence here. Its plan creates a new Sender Profile and does not manage campaigns on an existing profile.
 
-## Current Sent resource model
+## REST registration
+
+New integrations use `/v3/sender-profiles` with `compliance.brand` and `compliance.campaign` per market. The separate REST campaign wrapper and endpoints below apply only to the deprecated `/v3/profiles` workflow.
 
 There is no standalone brand CRUD path in the current v3 API.
 

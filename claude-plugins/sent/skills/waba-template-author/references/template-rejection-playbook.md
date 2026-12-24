@@ -11,6 +11,8 @@ Sent template resources have these known states:
 - `APPROVED`
 - `REJECTED`
 - `PAUSED`
+- `DISABLED`
+- `REVOKED`
 
 The template webhook is a provider-forwarding surface. Common `payload.status` values are `PENDING`, `APPROVED`, `REJECTED`, and `CATEGORY_UPDATED`; provider values such as `PAUSED` and `DISABLED` can also arrive. These lists serve different purposes. Persist the original status string and surface unknown values safely.
 
@@ -19,6 +21,7 @@ The template webhook is a provider-forwarding surface. Common `payload.status` v
 ```json
 {
   "field": "templates",
+  "event": "templates.rejected",
   "timestamp": "2026-08-09T12:00:00Z",
   "payload": {
     "account_id": "00000000-0000-0000-0000-000000000000",
@@ -34,7 +37,7 @@ The template webhook is a provider-forwarding surface. Common `payload.status` v
 }
 ```
 
-Template events use `field: "templates"` and omit both `sub_type` and `event`. Message events are different and do use `sub_type`.
+Route template events by `field: "templates"` and read `payload.status`. Sent sets `event` for published transitions and omits it for unmapped statuses. Preserve unknown values. Never require `sub_type`.
 
 ## Response procedure
 

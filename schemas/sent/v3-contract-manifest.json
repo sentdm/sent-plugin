@@ -1,10 +1,12 @@
 {
   "manifest_version": 1,
   "source": "https://api.sent.dm/swagger/v3/swagger.json",
-  "verified_at": "2026-08-09",
+  "verified_at": "2026-12-24",
   "critical_paths": {
     "/v3/templates": ["GET", "POST"],
     "/v3/templates/{id}": ["DELETE", "GET", "PUT"],
+    "/v3/sender-profiles": ["GET", "POST"],
+    "/v3/sender-profiles/{id}": ["DELETE", "GET", "PATCH"],
     "/v3/profiles": ["GET", "POST"],
     "/v3/profiles/{profileId}": ["DELETE", "GET", "PATCH"],
     "/v3/profiles/{profileId}/complete": ["POST"],
@@ -39,6 +41,8 @@
   "template_create": {
     "required_fields": ["definition"],
     "allowed_fields": [
+      "name",
+      "auto_create_for_sp",
       "category",
       "language",
       "definition",
@@ -46,9 +50,8 @@
       "submit_for_review",
       "sandbox"
     ],
-    "unsupported_top_level_fields": ["name", "channels", "body", "header", "buttons", "components"],
-    "body_fields": ["multiChannel", "sms", "whatsapp", "rcs"],
-    "body_max_length": 1024,
+    "unsupported_top_level_fields": ["channels", "body", "header", "buttons", "components"],
+    "body_max_lengths": {"multiChannel": 1024, "sms": 1024, "whatsapp": 1024, "rcs": 3072, "mms": 1600},
     "placeholder_example": "{{0:variable}}",
     "variable_required_fields": ["id", "name", "type", "props"],
     "variable_sample_field": "props.sample",
@@ -61,12 +64,22 @@
       "COPY_CODE": 1
     },
     "authentication_config_fields": ["addSecurityRecommendation", "codeExpirationMinutes"],
-    "resource_statuses": ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAUSED"]
+    "resource_statuses": ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAUSED", "DISABLED", "REVOKED"]
   },
   "template_webhook": {
     "field": "templates",
-    "forbidden_envelope_fields": ["sub_type", "event"],
-    "known_provider_statuses": ["PENDING", "APPROVED", "REJECTED", "CATEGORY_UPDATED", "PAUSED", "DISABLED"]
+    "forbidden_envelope_fields": ["sub_type"],
+    "events_by_status": {
+      "PENDING": "templates.pending",
+      "APPROVED": "templates.approved",
+      "REJECTED": "templates.rejected",
+      "CATEGORY_UPDATED": "templates.category_updated",
+      "PAUSED": "templates.paused",
+      "DISABLED": "templates.disabled",
+      "DELETED": "templates.deleted",
+      "PENDING_DELETION": "templates.deleted",
+      "QUALITY_UPDATED": "templates.quality_updated"
+    }
   },
   "profile": {
     "create_required_fields": ["name"],

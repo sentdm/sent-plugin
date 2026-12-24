@@ -1,6 +1,6 @@
 ---
 name: sent-contacts
-description: Lists, finds, inspects, bulk-creates, summarizes, or deletes Sent contacts with the Sent MCP tools. Use when a user asks to search contacts, get a contact by ID, import or deduplicate a contact list, review a contact's messaging summary, remove a contact, or manage direct contact records. Requires confirmation gates for creates and deletes.
+description: Find, import or delete Sent contacts and review message counts by channel. Use for address book searches, bulk imports and contact management, including recording a contact’s opt-out where available.
 ---
 
 # Sent Contacts
@@ -32,6 +32,10 @@ Read-only calls do not require mutation confirmation.
 5. Call `contacts.create_many` immediately after confirmation. Any change to the records or scope invalidates confirmation.
 
 Never call `contacts.create_many` without a preview and explicit confirmation immediately before the call. Treat every retry as a new mutation with a fresh preview and new explicit confirmation.
+
+## Record an opt-out
+
+If a contact asks to stop in their own words, use `contacts.opt_out` with the exact `contactId` and optional `reason` in the selected profile. Use the existing contact preview and confirmation workflow. Check the returned `optedOut` value. This blocks future sends and cannot opt someone back in. A processed STOP keyword already records the change. Deleting a contact is a separate operation.
 
 ## Delete a contact
 

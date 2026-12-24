@@ -11,10 +11,10 @@ cases:
     rationale: Auto-disable after ten consecutive failures, with the delivery-log triage and re-enable sequence.
   - query: "Can I use x-webhook-id to deduplicate Sent events?"
     expect: trigger
-    rationale: Hard negative that must be corrected; x-webhook-id is the endpoint UUID, so dedupe keys must be derived from payload semantics.
+    rationale: Version 1 uses X-Webhook-Event-ID for deduplication and X-Webhook-ID for signing. Version 2 uses webhook-id for both.
   - query: "I need to rotate our webhook signing secret without dropping events."
     expect: trigger
-    rationale: Rotation invalidates the old secret immediately, so the dual-secret receiver sequence is required knowledge here.
+    rationale: Signing can switch immediately. Only routine rotation permits brief trust in both secrets on the receiver.
   - query: "Why did I get message.queued and message.routed twice for the same message_id?"
     expect: trigger
     rationale: Reroute re-runs the pipeline on the same message id; the event-stream and idempotency guidance lives in this skill.
@@ -27,3 +27,9 @@ cases:
   - query: "Deliveries are fine but our delivery rate dropped 12% this week — help me investigate."
     expect: ambiguous
     rationale: Route to messaging-performance-analyzer for aggregate delivery diagnosis, and here only if the cause turns out to be dropped or unprocessed webhook events.
+  - query: "List the webhook endpoints subscribed to incoming messages for this profile."
+    expect: trigger
+    rationale: Read registered endpoint hosts and event types.
+  - query: "Show my webhook subscriptions and diagnose a missing delivery from the message timeline."
+    expect: ambiguous
+    rationale: Combine endpoint inspection with sent-messaging activity evidence.

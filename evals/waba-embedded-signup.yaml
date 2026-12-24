@@ -8,10 +8,16 @@ cases:
     rationale: Direct decision between the two supported child-profile WABA paths.
   - query: "Is there a public Sent endpoint that starts organization Embedded Signup?"
     expect: trigger
-    rationale: Hard API-boundary case; organization Embedded Signup starts in the dashboard, not a public endpoint.
+    rationale: Distinguish the hosted signup link from Meta token exchange.
   - query: "Help me implement Sign in with Google for my Next.js app."
     expect: no_trigger
     rationale: Generic OAuth / social sign-in, not Meta's Embedded Signup. No WhatsApp / WABA / Meta context.
   - query: "How do I complete the profile with webHookUrl and safely process its event callback?"
     expect: trigger
     rationale: Profile completion and its event-based callback are part of the end-to-end WABA onboarding flow.
+  - query: "Give me a WhatsApp signup link for our UK Sender Profile."
+    expect: trigger
+    rationale: Choose the profile as the target of the hosted link.
+  - query: "Provision a Sender Profile and connect its own WhatsApp account."
+    expect: ambiguous
+    rationale: Use sent-profile-provisioning for the profile, then obtain a signup link here.

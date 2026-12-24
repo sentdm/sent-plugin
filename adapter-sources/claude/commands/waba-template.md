@@ -1,5 +1,5 @@
 ---
-description: Author a WhatsApp template for Sent
+description: "$short_description"
 ---
 
 Invoke the `waba-template-author` skill with the user's request unchanged:

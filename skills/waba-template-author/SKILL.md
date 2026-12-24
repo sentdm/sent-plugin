@@ -36,13 +36,15 @@ If content mixes utility and promotion, classify it as marketing or split it. Se
 | Field | Requirement |
 | --- | --- |
 | `definition` | Required. Contains `header`, `body`, `footer`, `buttons`, optional `definitionVersion`, and optional `authenticationConfig`. |
+| `name` | Optional display name, up to 255 characters after trimming. Omit or leave blank for a generated name. Sent reserves the `sent_` prefix regardless of case. |
+| `auto_create_for_sp` | Defaults to `false`. Use `true` only for eligible organizations after confirming the effect on current and future profiles. |
 | `category` | Optional: `UTILITY`, `MARKETING`, or `AUTHENTICATION`; omit for detection only when ambiguity is acceptable. |
 | `language` | Optional locale such as `en_US`. |
 | `creation_source` | Optional source string; `from-api` is the documented default. |
 | `submit_for_review` | Optional Boolean; default `false`. Draft and validate before review. |
 | `sandbox` | Optional Boolean for validation without side effects. |
 
-Do not put `name`, `channels`, `body`, `header`, `buttons`, or `components` at the request root. `name` exists on update/response surfaces, not on the current create request.
+Keep `channels`, `body`, `header`, `buttons` and `components` out of the request root. MCP uses `autoCreateForSp` for the REST option `auto_create_for_sp`.
 
 ```json
 {
@@ -52,8 +54,8 @@ Do not put `name`, `channels`, `body`, `header`, `buttons`, or `components` at t
     "header": null,
     "body": {
       "multiChannel": {
-        "type": "body",
-        "template": "Hi {{0:variable}}, order {{1:variable}} has shipped.",
+        "type": "text",
+        "template": "Hi {{0:variable}}, your order {{1:variable}} has shipped.",
         "variables": [
           {
             "id": 0,
@@ -84,7 +86,9 @@ Do not put `name`, `channels`, `body`, `header`, `buttons`, or `components` at t
 }
 ```
 
-Use `definition.body.multiChannel` as the channel-neutral body. `sms`, `whatsapp`, and `rcs` are complete channel overrides, not fragments. Keep each body at or below 1,024 characters.
+Use `definition.body.multiChannel` alone or supply both `sms` and `whatsapp`. Each allows 1,024 UTF-16 code units before substitution. Either strategy can include `rcs` (3,072) and `mms` (1,600). MMS requires text or one attachment. Neither override can stand alone.
+
+Give each variable context. For non-authentication bodies, put letters before the first and after the last placeholder. Separate adjacent variables with text and include at least twice as many words as variables plus one, excluding placeholders.
 
 ### 3. Define variables exactly
 
@@ -131,19 +135,20 @@ Run:
 python scripts/lint_waba_template.py template.json
 ```
 
-The linter validates the Sent request shape, variables, the 1,024-character limit, channel overrides, every current button type, per-type limits, and authentication configuration. A Meta Cloud API example with `components[]` must fail with an explicit conversion error.
+The linter checks request fields, variables, body combinations and limits, button types and counts, and authentication settings. It rejects Meta `components[]` payloads with a conversion error. Check media accessibility, account eligibility and provider rules separately.
 
 Use `sandbox: true` and `submit_for_review: false` while integrating. When the user is ready for provider review, show the final payload and explain that submission changes external state before proceeding.
 
 ### 7. Track the right lifecycle surface
 
-Sent template resources use the known states `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, and `PAUSED`. Do not claim this is every value the API may ever return.
+Sent template resources use the known states `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `PAUSED`, `DISABLED` and `REVOKED`. Do not claim this is every value the API may ever return.
 
-Template webhooks are WhatsApp approval events. They use `field: "templates"`, omit `sub_type` and `event`, and carry the provider status in `payload.status`:
+Route template events by `field: "templates"` and read `payload.status`. Sent sets `event` for published transitions and omits it for unmapped statuses. Preserve unknown values. Never require `sub_type`.
 
 ```json
 {
   "field": "templates",
+  "event": "templates.approved",
   "timestamp": "2026-08-09T12:00:00Z",
   "payload": {
     "account_id": "00000000-0000-0000-0000-000000000000",

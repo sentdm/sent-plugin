@@ -7,23 +7,26 @@ This matrix maps UI controls to the body of `POST /v3/templates`.
 | Field | Client rule |
 | --- | --- |
 | `definition` | Required object. |
+| `name` | Optional. Trim to check the 255-character maximum. Reject a leading `sent_` in any case. |
+| `auto_create_for_sp` | Boolean, default false. Only eligible organizations can enable this. |
 | `category` | Optional `UTILITY`, `MARKETING`, or `AUTHENTICATION`. |
 | `language` | Optional locale such as `en_US`. |
 | `creation_source` | Optional string. |
 | `submit_for_review` | Boolean; default to false in the editor. |
 | `sandbox` | Boolean; use true for validation. |
 
-Reject top-level `name`, `channels`, `body`, `header`, `buttons`, and `components`. A `components[]` import is Meta Cloud API source and requires conversion.
+Reject top-level `channels`, `body`, `header`, `buttons`, and `components`. A `components[]` import is Meta Cloud API source and requires conversion.
 
 ## Definition
 
 | Field | Rule |
 | --- | --- |
-| `body.multiChannel` | Required body content. |
-| `body.sms`, `body.whatsapp`, `body.rcs` | Optional complete overrides using the same content schema. |
+| `body.multiChannel` | Required unless both `sms` and `whatsapp` are present. Never mix the two strategies. |
+| `body.sms`, `body.whatsapp` | Supply both in place of shared text. |
+| `body.rcs`, `body.mms` | Optional with either strategy. MMS needs text or one attachment. Its optional subject allows 80 characters. |
 | `header.template` | Optional, maximum 60 characters. |
 | `footer.template` | Optional, maximum 60 characters, no variables. |
-| Body `template` | Required non-empty text, maximum 1,024 characters. |
+| Body `template` | Count UTF-16 code units before substitution. Shared, SMS and WhatsApp allow 1,024, RCS 3,072 and MMS 1,600. |
 | `definitionVersion` | Optional string; preserve when editing. |
 | `authenticationConfig` | Only for `AUTHENTICATION`. |
 

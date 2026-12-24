@@ -1,5 +1,5 @@
 ---
-description: Route a request through the Sent skill set
+description: "$short_description"
 ---
 
 Invoke the `sent` skill with the user's request unchanged:

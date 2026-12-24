@@ -1,15 +1,15 @@
 ---
 name: sent-templates
-description: Lists, finds by name or ID, inspects, or deletes existing Sent templates with the Sent MCP tools. Use when a user asks to browse templates, find an approved template, check template language, channel, category, or status, retrieve a template record, or delete a template. Use waba-template-author to write WhatsApp content and template-builder-ui to design template interfaces.
+description: Manage SMS, WhatsApp and RCS message templates through Sent MCP. Use to save a draft, submit a new template for review or check approval. Find templates by name or slug, inspect variables or delete a record. Route WhatsApp copywriting to waba-template-author and editor design to template-builder-ui.
 ---
 
 # Sent Templates
 
-Operate existing template records with `templates.list`, `templates.get`, `templates.get_by_name`, and `templates.delete`.
+Manage template records with `templates.create`, `templates.list`, `templates.get`, `templates.get_by_name`, and `templates.delete`.
 
 ## Establish connection and scope
 
-Use client-managed OAuth 2.1/PKCE and never request or expose credentials. Surface the active organization and Sender Profile before deletion; use `sent-account-readiness` if the connection context does not expose both.
+Use client-managed OAuth 2.1/PKCE and never request or expose credentials. Surface the active organization and Sender Profile before creation or deletion; use `sent-account-readiness` if the connection context does not expose both.
 
 Avoid repeating template body text or sample data unnecessarily. Prefer template identifiers, names, languages, channels, categories, and statuses in summaries.
 
@@ -17,11 +17,21 @@ An organization grant may select an owned Sender Profile with the tool schema's 
 
 ## Find and inspect templates
 
-- Use `templates.list` for filtered discovery and pagination.
+- Use `templates.list` with `search` for words in the name or slug, or a full ID. Combine it with `status`, `category` and pagination.
 - Use `templates.get` for an exact template identifier.
-- Use `templates.get_by_name` when the user supplies a name. If a name can match more than one language, channel, or scope, present the candidates and resolve one exact record before continuing.
+- `templates.get_by_name` returns the newest owned exact display-name match, ignoring case. Use the list to resolve ambiguity before selecting an ID.
 
-These tools inspect existing records. For authoring or classification, hand off to `waba-template-author`; for a tenant-facing creation experience, hand off to `template-builder-ui`.
+## Create a template
+
+Use `waba-template-author` for copy and category advice. To save a record with `templates.create`, choose one content format.
+
+- `body` supplies one text for every channel.
+- `smsBody` and `whatsappBody` together customize the two texts. RCS and MMS use the SMS text.
+- `definition` takes the full structured template. Keep the text shortcuts and `samples` out of this format.
+
+Text shortcuts accept `{{name}}` variables and optional `samples` keyed by name. Omit `channels`. Sent can infer `name`, `category` and `language`. Set `submitForReview` to true for immediate review or leave it false for a draft. Where supported, `autoCreateForSp` applies to current and future profiles.
+
+Preview the target, content and review choice. Get explicit confirmation immediately before creation. If the result is uncertain, check the list before a retry and get new confirmation. For a saved draft, use the Dashboard or REST API to request review later. Check `templates.get` for `APPROVED` before handing a send to `sent-messaging`.
 
 ## Delete a template
 

@@ -33,6 +33,8 @@ Every recipe follows the same four steps: read the raw body, verify the signatur
 | Sinatra | `request.body.read` then `request.body.rewind` | Same |
 | ASP.NET Core | `new StreamReader(request.Body).ReadToEndAsync()` | Read before model binding touches the stream |
 
+The snippets below show version 1. For version 2, use `webhook-id`, `webhook-timestamp` and `webhook-signature`, select the secret from endpoint configuration, and check each signature token. Deduplicate on `webhook-id` after verification.
+
 These are receiver application examples, not plugin authentication code. Supply the signing secret explicitly from application-owned configuration, resolved for the received webhook id. The `signingSecret` and `signing_secret` variables below represent that authorized, injected value. Reject missing values; never inspect the plugin installer's environment, credential store, or MCP tokens. The plugin's MCP connection uses client-managed OAuth.
 
 ## Node and TypeScript

@@ -1,15 +1,15 @@
 ---
 name: sent
-description: Routes broad or ambiguous Sent requests to the correct MCP-backed operation or specialist skill. Use when the user asks what Sent can do, says "help me with Sent" or "set up messaging," needs several Sent workflows, or has not made the channel, task, or desired operation clear enough to select a more specific skill.
+description: Find the right Sent MCP tools and skills for AI voice agents, phone calls, SMS, WhatsApp Business and RCS messaging. Use for broad questions about Sent, first-time setup or requests that combine several tasks. Route a single clear request directly to its specialist.
 ---
 
-# Sent Meta Dispatcher
+# Sent AI agents, voice and messaging
 
 ## Overview
 
 This skill is a router, not a worker. When a request does not identify one clear Sent workflow, inspect the intent, ask only the clarification needed to select a route, and invoke the matching skill.
 
-Sent spans direct account operations through its MCP server and specialist guidance for SMS, WhatsApp, RCS, Sender Profiles, templates, and delivery analysis. Prefer a direct-operation skill for live Sent data or mutations and a specialist skill for planning, compliance, diagnosis, or product design.
+Sent MCP connects to your account for voice and messaging agent drafts, phone numbers, SMS, WhatsApp, RCS, Sender Profiles, templates and delivery reports. Prefer a direct-operation skill for live Sent data or mutations and a specialist skill for planning, compliance, diagnosis, or product design.
 
 ## When to Use
 
@@ -29,13 +29,20 @@ Do **not** use when:
 
 ### MCP-backed operations
 
+Use only tools listed by the active connection. The account and client determine which operations appear. If a tool is missing, explain the available Dashboard or API path.
+
 | User intent | Target skill |
 |---|---|
 | Preview, send, or schedule an existing templated message; inspect one message and its activity | `sent-messaging` |
-| List, inspect, create, summarize, or delete Sent contacts | `sent-contacts` |
-| Find, inspect, or delete existing Sent templates | `sent-templates` |
-| Query dashboard messaging metrics or look up number capabilities | `sent-analytics` |
+| List, inspect, import, summarize or delete Sent contacts | `sent-contacts` |
+| Create a template, request review at creation, find, inspect or delete it | `sent-templates` |
+| Find numbers for voice calls or SMS replies, list sender IDs, check recipient capabilities or query dashboard metrics | `sent-analytics` |
 | Check the selected account, balance, onboarding state, or readiness to send | `sent-account-readiness` |
+| Look up business details, complete KYC, add a card or set automatic recharge | `sent-onboarding` |
+| Draft or inspect a Sent AI agent or answer Composer where available. Includes voice agents for calls, transfers and follow-up texts | `sent-agents` |
+| Explain how to find a message thread in the Dashboard or REST API | `sent-two-way-messaging` |
+| List registered webhook endpoints and subscriptions | `sent-webhook-engineer` |
+| Get a WhatsApp signup link for an organization or profile | `waba-embedded-signup` |
 | Report a bug, missing feature, confusing result, or praise to Sent with user authorization | `sent-feedback` |
 | Inspect SMS market fields, document requirements, or an exact setup call | `sent-compliance` |
 | List, get, or update owned Sender Profiles through MCP, or hand creation and deletion to the Sent Dashboard | `sent-profile-provisioning` |
@@ -71,7 +78,7 @@ If the request matches one row cleanly, invoke that skill and stop. If it spans 
 
 Ask only what's needed to pick a lane. Stop as soon as the channel + workflow are unambiguous.
 
-1. **Channel** — SMS, WhatsApp, RCS, or unsure?
+1. **Channel** — Voice calls, SMS, WhatsApp, RCS, or unsure?
 2. **Workflow stage** — fresh setup, in the middle of integration, or debugging something that was working?
 3. **Geography** — US only, international, or both? (Matters for SMS — 10DLC / TCR is US-only.)
 4. **Surface** — live account operation, API/backend integration, dashboard UX, or compliance paperwork?

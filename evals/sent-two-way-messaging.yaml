@@ -27,3 +27,9 @@ cases:
   - query: "Our outbound campaign shows a lot of FILTERED messages — what is going on?"
     expect: ambiguous
     rationale: Consent suppression is this skill's domain, but route denials and delivery-outcome interpretation belong to sent-routing-strategist; decide after checking whether contacts are opted out.
+  - query: "Read the last page of messages with this contact, including replies from our team."
+    expect: trigger
+    rationale: Use the contact thread and its pagination metadata.
+  - query: "Find a customer by phone number and summarize our latest conversation."
+    expect: ambiguous
+    rationale: Resolve the contact with sent-contacts before reading the thread.

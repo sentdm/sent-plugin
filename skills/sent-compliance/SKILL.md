@@ -15,10 +15,12 @@ The optional `profileId` selector is available only for an organization's owned 
 
 ## Interpret requirements and plan
 
+In ChatGPT and Codex, describe required fields by name. If a market requires tax IDs, other government identifiers or identity documents, leave those fields blank and stop before submission. Have the user complete registration in the Sent Dashboard. Never request, repeat or pass these values to a tool.
+
 1. Call `compliance.requirements` for the selected market. Preserve required flags, conditional rules, options, item fields, sender pattern, and attachment field names. The setup plan's `compliance` value takes exactly these keys and option values, never REST field names or values.
 2. Check `hasRegime` before interpreting an empty requirements list. An empty list with a published regime can mean no fields are demanded; `hasRegime: false` means no schema is published and is not proof that no compliance is required. US `TOLL_FREE` numbers require toll-free verification before production traffic, even when no requirements are returned; never tell the user that a toll-free number needs no registration.
 3. Call `compliance.setup_plan` when the user needs the exact setup call. Its `call.tool` is `sender_profiles.create`, with camelCase argument names and null placeholders that must be filled before execution. Do not execute blank values or translate the plan into an invented REST call.
-4. If `canCompleteHere` is false, report `blocker` and `attachments`, then hand off document submission to the Sent dashboard or the documented multipart REST workflow. Required uploads cannot be carried through MCP; do not attempt a guaranteed-to-fail create. Optional attachment fields alone do not necessarily block creation.
+4. If `canCompleteHere` is false, report `blocker` even when the plan includes a call. Distinguish missing onboarding, account scope, unsupported markets and required uploads. Route incomplete organization setup to `sent-onboarding`. For required `attachments`, use the Dashboard or documented multipart REST workflow. Optional attachments alone need not block setup.
 5. When setup can proceed, hand the completed plan to `sent-profile-provisioning` for scope validation, required idempotency key, payload preview, and explicit confirmation before creation.
 
 The plan creates a new profile. Adding a market to an existing profile requires the dashboard or REST API. It does not establish approval, readiness, consent, or permission to send.

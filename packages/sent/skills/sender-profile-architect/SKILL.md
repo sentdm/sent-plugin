@@ -32,11 +32,14 @@ Choose profile keys when tenant-level credential isolation and revocation are pr
 
 ## Profile creation model
 
-Create with `POST /v3/profiles`. `name` is required. Current optional areas include:
+For new integrations, use [`POST /v3/sender-profiles`](https://docs.sent.dm/start/advanced/sender-profiles-api) with `name` and `short_name`. Set up dedicated senders through `channels.sms`. Supply `compliance.brand` and `compliance.campaign` per market or request inheritance explicitly. Read `GET /v3/sender-profiles/{id}` for channel and market status. There is no completion call or callback.
+
+### Deprecated profile API
+
+Existing integrations using `POST /v3/profiles` require `name`. The following fields and completion steps apply only to that API.
 
 - identity: `icon`, `description`, `short_name`;
-- sharing: `allow_contact_sharing`, `allow_template_sharing`;
-- inheritance: `inherit_contacts`, `inherit_templates`, `inherit_tcr_brand`, `inherit_tcr_campaign`;
+- TCR inheritance with `inherit_tcr_brand` and `inherit_tcr_campaign`
 - billing: `billing_model`, `billing_contact`, and ephemeral `payment_details`;
 - dedicated WABA credentials: `whatsapp_business_account` with `waba_id`, optional `phone_number_id`, and `access_token`;
 - a dedicated brand: `brand.contact`, `brand.business`, and `brand.compliance`.
@@ -48,23 +51,23 @@ Do not add a separate brand endpoint. A dedicated brand is created with the prof
 - `inherit_tcr_brand: true` means the profile uses the organization's brand and cannot submit its own `brand` object.
 - `inherit_tcr_campaign: true` makes inherited campaigns read-only for that profile.
 - An inherited brand with `inherit_tcr_campaign: false` is a supported dedicated-campaign pattern.
-- Sharing flags expose a profile's contacts/templates; inheritance flags consume organization resources. Treat those directions separately.
+- Sent ignores the contact and template sharing and inheritance flags. Profiles see their own records. The organization can see all its profiles’ records.
 
 ### Billing and number references
 
 `billing_model` currently supports `profile`, `organization`, and `profile_and_organization`. A profile or fallback billing model requires `billing_contact` when none exists. Card fields are forwarded to the payment processor and must not be logged or persisted.
 
-Profile update can manage `sending_phone_number_profile_id`, `sending_whatsapp_number_profile_id`, `sending_phone_number`, `whatsapp_phone_number`, and `allow_number_change_during_onboarding`. Model reference IDs and direct numbers separately, and prevent cycles when one profile references another.
+The old `sending_phone_number_profile_id` and `sending_whatsapp_number_profile_id` fields are ignored. A profile cannot borrow another profile’s number.
 
 ## WABA choices
 
 There are three distinct paths:
 
-1. Organization Embedded Signup in the dashboard.
+1. Hosted Embedded Signup through the Dashboard or a signup link for the organization or profile.
 2. Child profile inheritance by omitting `whatsapp_business_account` after the organization has a WABA.
 3. Dedicated profile WABA using `waba_id` and `access_token`; `phone_number_id` is optional.
 
-There is no public endpoint that starts organization Embedded Signup. Direct credentials on `POST /v3/profiles` are not an “Embedded Signup endpoint.” Use `waba-embedded-signup` for the operational flow.
+Use `waba-embedded-signup` to request a hosted signup link. Direct credentials belong to the separate `POST /v3/profiles` flow.
 
 ## 10DLC and campaigns
 
@@ -75,9 +78,9 @@ Use a profile `brand` object for a dedicated brand. Manage campaigns at:
 
 Use `sms-10dlc-registration` for the payload and policy layer.
 
-## Completion and status handling
+## Legacy completion and status handling
 
-Complete a profile with `POST /v3/profiles/{profileId}/complete` and a required `webHookUrl`:
+Only the deprecated API completes a profile with `POST /v3/profiles/{profileId}/complete` and a required `webHookUrl`:
 
 ```json
 {

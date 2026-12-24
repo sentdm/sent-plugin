@@ -6,13 +6,13 @@
 - [Why the raw body matters](#why-the-raw-body-matters)
 - [Replay rejection](#replay-rejection)
 - [Secret handling and rotation](#secret-handling-and-rotation)
-- [Deduplication without an event id](#deduplication-without-an-event-id)
+- [Delivery and business deduplication](#delivery-and-business-deduplication)
 - [Ordering and out-of-sequence events](#ordering-and-out-of-sequence-events)
 - [Acceptance tests for a receiver](#acceptance-tests-for-a-receiver)
 
 ## Signature scheme
 
-Sent signs each delivery with HMAC-SHA256 and publishes three headers.
+Version 2 signs `webhook-id`, `webhook-timestamp` and the raw body. Compare each space-separated token in `webhook-signature` in constant time and accept a match against any currently trusted secret for that endpoint. The following table shows the deprecated version 1 headers.
 
 | Header | Example | Notes |
 | --- | --- | --- |
@@ -36,13 +36,13 @@ Diagnose it by logging the byte length and a SHA-256 of the body at the verifica
 
 Reject a delivery when `abs(now - x-webhook-timestamp) > 300` seconds. The five-minute tolerance is the documented value and appears as `TOLERANCE_SECONDS = 300` in the official samples for every language. Two operational consequences follow. First, hosts must run NTP; clock drift beyond five minutes rejects perfectly valid traffic and the symptom looks identical to a signature bug. Second, because retries can arrive up to 60 minutes after the original attempt, each retry is signed with its own fresh timestamp — the receiver must never cache the first timestamp and compare later deliveries against it.
 
-For forensic replay of an archived delivery, verify the HMAC while explicitly skipping the freshness check rather than widening the production tolerance.
+Keep the production replay window in force. Inspect archived deliveries offline without sending them to a live receiver.
 
 ## Secret handling and rotation
 
 The full `signing_secret` appears exactly once, in the `201` body of `POST /v3/webhooks`. Store it in a secret manager keyed by webhook id and environment. `GET /v3/webhooks/{id}` is the way to confirm which endpoint a stored secret belongs to.
 
-`POST /v3/webhooks/{id}/rotate-secret` returns the replacement and invalidates the previous secret immediately. There is no dual-signing window on Sent's side, so the receiver must provide the overlap:
+Save the replacement as soon as `POST /v3/webhooks/{id}/rotate-secret` returns. Signing may switch immediately. Stop trusting a suspected leaked secret immediately. For routine rotation only, the receiver can briefly trust two secrets.
 
 1. Deploy a receiver that reads a primary secret and an optional secondary secret and accepts a delivery that verifies under either.
 2. Put the current secret in both slots and deploy.
@@ -52,20 +52,20 @@ The full `signing_secret` appears exactly once, in the `201` body of `POST /v3/w
 
 Rotate on compromise, on operator offboarding, and on a fixed schedule. The rotate endpoint is on the sensitive tier of 10 requests per minute, so automation must not loop over many webhooks quickly.
 
-## Deduplication without an event id
+## Delivery and business deduplication
 
-Sent does not publish a per-event unique identifier. `x-webhook-id` names the endpoint and is identical on every delivery, so using it as a dedupe key collapses all events into a single row. Derive keys from event semantics instead:
+Use `webhook-id` for version 2 and `X-Webhook-Event-ID` for version 1. On version 1, `X-Webhook-ID` is the endpoint ID used for signing and repeats across events. Scope receipt keys by endpoint and guard business effects separately.
 
 | Event | Idempotency key | Rationale |
 | --- | --- | --- |
-| Outbound status (`message.queued`, `.routed`, `.sent`, `.delivered`, `.read`, `.failed`, `.scheduled`, `.filtered`, `.blocked`) | `sha256(raw_body)` for receipt dedupe; `{message_id}:{message_status}` for one-time business effects | Exact delivery retries carry the same payload, while a reroute may legitimately repeat a status with a different channel or timestamp |
+| Outbound status (`message.queued`, `.routed`, `.sent`, `.delivered`, `.read`, `.failed`, `.scheduled`, `.filtered`, `.blocked`) | Event ID for receipt dedupe, `{message_id}:{message_status}` for one-time business effects | Exact delivery retries carry the same payload, while a reroute may legitimately repeat a status with a different channel or timestamp |
 | Inbound (`message.received`) | `{message_id}` | Each inbound message has its own id |
-| Template (`field: "templates"`) | `{template_id}:{status}` | Approval transitions are the meaningful unit |
-| Anything unrecognized | `sha256(raw_body)` | Absorbs an exact retry without depending on a fresh retry timestamp |
+| Template (`field: "templates"`) | Event ID and channel | A template can return to a previous status on one channel |
+| Anything unrecognized | Event ID | The signature timestamp changes across retries |
 
 Persist the key with a unique constraint and treat an insert conflict as "already processed, return 200." A duplicate must never repeat side effects such as charging a card, sending a follow-up message, or writing a second audit row.
 
-Reroutes make two layers necessary. Use a raw-body hash to suppress exact transport retries, but retain distinct reroute events in an append-only receipt ledger because their channel or `updated_at` differs. Gate one-time business effects separately—for example, send a receipt only once for `{message_id}:DELIVERED`—so preserving route evidence does not duplicate side effects.
+Reroutes make two layers necessary. Use the event ID to suppress transport retries, but retain distinct reroute events in an append-only receipt ledger because their channel or `updated_at` differs. Gate one-time business effects separately—for example, send a receipt only once for `{message_id}:DELIVERED`—so preserving route evidence does not duplicate side effects.
 
 ## Ordering and out-of-sequence events
 

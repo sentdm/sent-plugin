@@ -45,11 +45,11 @@ inbound_route
   profile_id
 ```
 
-`source_profile_id` models `sending_phone_number_profile_id` and `sending_whatsapp_number_profile_id`. Enforce referential integrity and prevent cycles.
+Treat `source_profile_id` as historical metadata. Sent ignores `sending_phone_number_profile_id` and `sending_whatsapp_number_profile_id` on writes.
 
 ## Profile request fields
 
-Create supports identity, sharing/inheritance, billing, dedicated WABA credentials, and a profile-owned `brand`. Update additionally supports number reference/direct-number fields and onboarding number-change policy.
+The legacy model retains contact and template sharing fields for compatibility. They have no effect. For new integrations use `/v3/sender-profiles` and store market and channel statuses separately.
 
 Brand request fields are grouped into:
 

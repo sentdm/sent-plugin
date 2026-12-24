@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent Integration Starter"
-  short_description: "Stand up a production-ready Sent integration"
-  default_prompt: "Use $sent-integration-starter to review how my codebase should integrate Sent and what to harden before going live."
+  display_name: "Sent API Integration"
+  short_description: "Add the Sent messaging API and SDK to your app"
+  default_prompt: "Use $sent-integration-starter to show where to add SMS order alerts and handle retries in this app."

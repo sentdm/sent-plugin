@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sent Agents"
+  short_description: "Build AI voice and messaging agents. Check deployment readiness"
+  default_prompt: "Use $sent-agents to outline an AI agent that answers calls and follows up by SMS."

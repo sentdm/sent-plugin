@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the repository-root package and host adapters from the canonical package."""
+"""Generate shared listings, skill metadata, READMEs and host adapters."""
 
 from __future__ import annotations
 
@@ -9,8 +9,19 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
+from string import Template
 
-from repository_metadata import ClaudeOverlay, load_claude_overlay, load_repository_metadata, openai_interface
+import yaml
+
+from repository_metadata import (
+    CLAUDE_COMMAND_SKILLS,
+    ClaudeOverlay,
+    RepositoryMetadata,
+    load_claude_overlay,
+    load_listing,
+    load_repository_metadata,
+    openai_interface,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +33,10 @@ GENERATED_TREES = (
     Path("claude-plugins/sent"),
 )
 GENERATED_FILES = (
+    Path("README.md"),
+    Path("packages/sent/README.md"),
+    Path("packages/sent/plugin.json"),
+    Path("chatgpt-app-submission.json"),
     Path("plugin.json"),
     Path("mcp.json"),
     Path("public-surface.json"),
@@ -36,8 +51,11 @@ def read_json(path: Path) -> dict:
 
 
 def write_json(path: Path, value: dict) -> None:
+    data = (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    if path.is_file() and path.read_bytes() == data:
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_bytes(data)
 
 
 def copy_tree(source: Path, destination: Path) -> None:
@@ -75,13 +93,95 @@ def apply_claude_overlay(claude_root: Path, overlay: ClaudeOverlay, public_surfa
         path.write_text(text, encoding="utf-8")
 
 
+def render_skill_files(package: Path, skills: dict[str, dict[str, str]]) -> None:
+    """Only the frontmatter and UI fields are generated. Preserve workflow bodies verbatim."""
+    for name, fields in skills.items():
+        skill = package / "skills" / name
+        path = skill / "SKILL.md"
+        source = path.read_text(encoding="utf-8")
+        _, separator, body = source.partition("\n---\n")
+        if not source.startswith("---\n") or not separator:
+            raise ValueError(f"{path}: missing frontmatter delimiters")
+        frontmatter = yaml.safe_dump(
+            {"name": name, "description": fields["description"]},
+            allow_unicode=True, sort_keys=False, width=float("inf"),
+        )
+        text = f"---\n{frontmatter}---\n{body}"
+        if text != source:
+            path.write_text(text, encoding="utf-8")
+        ui = skill / "agents" / "openai.yaml"
+        ui.parent.mkdir(exist_ok=True)
+        values = "".join(
+            f"  {key}: {json.dumps(fields[key], ensure_ascii=False)}\n"
+            for key in ("display_name", "short_description", "default_prompt")
+        )
+        ui.write_text("interface:\n" + values, encoding="utf-8")
+
+
+def render_readme(
+    shared: Path, manifest: dict, skills: dict[str, dict[str, str]],
+    metadata: RepositoryMetadata, overlay: ClaudeOverlay, *, repository: bool = False, claude: bool = False,
+) -> str:
+    columns = ["Skill", "Use for"]
+    if repository:
+        columns.append("Example searches and requests")
+    columns.append("Path")
+    rows = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
+    tools = []
+    by_owner = metadata.tools_by_owner
+    withheld = set(overlay.withheld_tools)
+    for name, fields in skills.items():
+        link = f"skills/{name}/SKILL.md"
+        cells = [f"`{name}`", fields["short_description"]]
+        if repository:
+            cells.append(fields["examples"])
+        cells.append(f"[`{link}`]({link})")
+        rows.append("| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |")
+        names = by_owner.get(name, set())
+        if claude:
+            names = names - withheld
+        if names:
+            label = fields["display_name"].replace("|", "\\|")
+            if name == "sent-agents":
+                label += " (when enabled)"
+            tools.append(f"| {label} | " + ", ".join(f"`{tool}`" for tool in sorted(names)) + " |")
+
+    standard = set(metadata.tools)
+    hosted = standard - withheld
+    active = hosted if claude else standard
+    agents = by_owner["sent-agents"]
+    development = (shared / "development.md").read_text(encoding="utf-8") if repository else ""
+    skills_install = ""
+    if not claude:
+        instructions = (shared / "skills-install.md").read_text(encoding="utf-8").strip()
+        skills_install = " " + Template(instructions).substitute(repository=manifest["repository"])
+    template = Template((shared / "README.md").read_text(encoding="utf-8"))
+    interface = manifest["extensions"]["com.openai"]["interface"]
+    return template.substitute(
+        description=manifest["description"], repository=manifest["repository"],
+        support=interface["supportURL"], privacy=interface["privacyPolicyURL"], terms=interface["termsOfServiceURL"],
+        endpoint=MCP_URL, skill_count=len(skills),
+        skill_table="\n".join(rows), tool_table="\n".join(["| Skill | Tools |", "|---|---|", *tools]),
+        base_count=len(active - agents), total_count=len(active),
+        claude_base=len(hosted - agents), claude_total=len(hosted),
+        development=development, skills_install=skills_install,
+    ).rstrip() + "\n"
+
+
 def build(output_root: Path, source_root: Path = ROOT) -> None:
-    package = source_root / "packages" / "sent"
     commands = source_root / "adapter-sources" / "claude" / "commands"
-    adapter_readme = source_root / "adapter-sources" / "shared" / "README.md"
-    marketplace = read_json(source_root / "adapter-sources" / "shared" / "marketplace.json")
+    shared = source_root / "adapter-sources" / "shared"
     metadata = load_repository_metadata(source_root)
     claude_overlay = load_claude_overlay(source_root, metadata)
+    marketplace, skills = load_listing(source_root)
+    mismatch = set(metadata.skills) ^ skills.keys()
+    if mismatch:
+        raise ValueError(f"skills.json and package skill IDs differ: {sorted(mismatch)}")
+
+    # --check builds an isolated copy, including files with hand-written sections.
+    package = output_root / "packages" / "sent"
+    if source_root != output_root:
+        copy_tree(source_root / "packages" / "sent", package)
     portable_manifest = read_json(package / "plugin.json")
     portable_mcp = read_json(package / "mcp.json")
     public_surface = read_json(package / "public-surface.json")
@@ -89,6 +189,25 @@ def build(output_root: Path, source_root: Path = ROOT) -> None:
     endpoint = portable_mcp["mcpServers"]["sent"]["url"]
     if endpoint != MCP_URL:
         raise RuntimeError(f"unexpected Sent MCP URL: {endpoint}")
+
+    interface = openai_interface(marketplace)
+    portable_manifest.update(
+        description=marketplace["description"], keywords=marketplace["keywords"], homepage=marketplace["website_url"],
+    )
+    portable_manifest.setdefault("extensions", {}).setdefault("com.openai", {})["interface"] = interface
+    write_json(package / "plugin.json", portable_manifest)
+
+    submission = read_json(source_root / "chatgpt-app-submission.json")
+    submission["app_info"].update(
+        display_name=marketplace["display_name"], subtitle=marketplace["short_description"],
+        description=marketplace["chatgpt_description"],
+    )
+    write_json(output_root / "chatgpt-app-submission.json", submission)
+    render_skill_files(package, skills)
+
+    readme_args = (shared, portable_manifest, skills, metadata, claude_overlay)
+    (output_root / "README.md").write_text(render_readme(*readme_args, repository=True), encoding="utf-8")
+    (package / "README.md").write_text(render_readme(*readme_args), encoding="utf-8")
 
     root_skills = output_root / "skills"
     root_assets = output_root / "assets"
@@ -109,9 +228,19 @@ def build(output_root: Path, source_root: Path = ROOT) -> None:
     copy_tree(package / "assets", codex_root / "assets")
     copy_tree(package / "skills", claude_root / "skills")
     copy_tree(package / "assets", claude_root / "assets")
-    copy_tree(commands, claude_root / ".claude" / "commands")
+    command_root = claude_root / ".claude" / "commands"
+    command_root.mkdir(parents=True)
+    for command, name in CLAUDE_COMMAND_SKILLS.items():
+        path = commands / f"{command}.md"
+        template = path.read_text(encoding="utf-8")
+        placeholder = '"$short_description"'
+        if template.count(placeholder) != 1:
+            raise ValueError(f"{path}: expected exactly one {placeholder} placeholder")
+        short = json.dumps(skills[name]["short_description"], ensure_ascii=False)
+        (command_root / path.name).write_text(template.replace(placeholder, short), encoding="utf-8")
+    shutil.copy2(package / "README.md", codex_root / "README.md")
+    (claude_root / "README.md").write_text(render_readme(*readme_args, claude=True), encoding="utf-8")
     for adapter_root in (codex_root, claude_root):
-        shutil.copy2(adapter_readme, adapter_root / "README.md")
         shutil.copy2(package / "LICENSE", adapter_root / "LICENSE")
         write_json(adapter_root / "public-surface.json", public_surface)
     apply_claude_overlay(claude_root, claude_overlay, public_surface)
@@ -130,7 +259,7 @@ def build(output_root: Path, source_root: Path = ROOT) -> None:
         **common,
         "skills": "./skills/",
         "mcpServers": "./.mcp.json",
-        "interface": openai_interface(marketplace),
+        "interface": interface,
     }
     adapter_mcp = {
         "mcpServers": {
@@ -169,7 +298,7 @@ def build(output_root: Path, source_root: Path = ROOT) -> None:
                         "installation": "AVAILABLE",
                         "authentication": "ON_INSTALL",
                     },
-                    "category": "Productivity",
+                    "category": marketplace["category"],
                 }
             ],
         },
@@ -178,7 +307,7 @@ def build(output_root: Path, source_root: Path = ROOT) -> None:
         output_root / ".claude-plugin" / "marketplace.json",
         {
             "name": "sent",
-            "owner": {"name": "Sent", "url": "https://sent.dm"},
+            "owner": portable_manifest["author"],
             "metadata": {
                 "description": marketplace["marketplace_description"],
                 "version": version,
@@ -188,7 +317,7 @@ def build(output_root: Path, source_root: Path = ROOT) -> None:
                     "name": "sent",
                     "source": "./claude-plugins/sent",
                     "description": portable_manifest["description"],
-                    "category": "Productivity",
+                    "category": marketplace["category"],
                 }
             ],
         },
@@ -219,7 +348,12 @@ def check() -> None:
         errors: list[str] = []
         for relative in GENERATED_TREES:
             errors.extend(compare_tree(expected_root / relative, ROOT / relative))
-        for relative in GENERATED_FILES:
+        skill_files = [
+            path.relative_to(expected_root)
+            for name in ("SKILL.md", "agents/openai.yaml")
+            for path in (expected_root / "packages/sent/skills").glob(f"*/{name}")
+        ]
+        for relative in (*GENERATED_FILES, *skill_files):
             expected = expected_root / relative
             actual = ROOT / relative
             if not actual.exists():
@@ -227,8 +361,11 @@ def check() -> None:
             elif expected.read_bytes() != actual.read_bytes():
                 errors.append(f"generated file differs: {relative}")
         if errors:
-            raise SystemExit("Adapter drift detected:\n- " + "\n- ".join(errors))
-    print("Generated adapters match canonical package.")
+            raise SystemExit(
+                "Adapter drift detected:\n- " + "\n- ".join(errors)
+                + "\nEdit copy in adapter-sources/shared/ and run python3 scripts/generate_adapters.py."
+            )
+    print("Generated listings, READMEs, skill metadata and adapters match their sources.")
 
 
 def main() -> None:

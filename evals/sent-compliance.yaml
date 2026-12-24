@@ -18,3 +18,6 @@ cases:
 - query: Check market requirements and create an SMS Sender Profile.
   expect: ambiguous
   rationale: Inspect requirements here and hand the approved payload to sent-profile-provisioning.
+- query: "The setup plan returned a call but says our organization needs onboarding. Can we proceed?"
+  expect: ambiguous
+  rationale: Distinguish a proposed setup call from canCompleteHere and route incomplete onboarding.

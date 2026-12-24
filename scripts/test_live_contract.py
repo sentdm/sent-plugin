@@ -17,32 +17,38 @@ MANIFEST = json.loads((ROOT / "schemas" / "sent" / "v3-contract-manifest.json").
 
 def minimal_openapi() -> dict:
     schemas = {
-        "SentDmServicesEndpointsCustomerAPIv3RequestsCreateTemplateRequest": {
+        "SentDmServicesEndpointsCustomerAPIv3TemplatesRequestsCreateTemplateRequest": {
             "type": "object",
             "required": MANIFEST["template_create"]["required_fields"],
             "properties": {name: {} for name in MANIFEST["template_create"]["allowed_fields"]},
         },
         "SentDmServicesCommonEntitiesTemplateBodyContent": {
             "type": "object",
-            "properties": {"template": {"type": "string", "maxLength": MANIFEST["template_create"]["body_max_length"]}},
+            "properties": {"template": {"type": "string", "maxLength": 3072}},
+        },
+        "SentDmServicesCommonEntitiesTemplateBody": {
+            "properties": {
+                channel: {"properties": {"template": {"maxLength": limit}}}
+                for channel, limit in MANIFEST["template_create"]["body_max_lengths"].items()
+            },
         },
         "SentDmServicesCommonEntitiesTemplateButton": {
             "type": "object",
             "properties": {"type": {"description": " ".join(MANIFEST["template_create"]["button_types"])}},
         },
-        "SentDmServicesEndpointsCustomerAPIv3RequestsCreateProfileRequest": {
+        "SentDmServicesEndpointsCustomerAPIv3ProfilesRequestsCreateProfileRequest": {
             "type": "object",
             "required": MANIFEST["profile"]["create_required_fields"],
         },
-        "SentDmServicesEndpointsCustomerAPIv3RequestsWhatsappBusinessAccountCredentials": {
+        "SentDmServicesEndpointsCustomerAPIv3ProfilesRequestsWhatsappBusinessAccountCredentials": {
             "type": "object",
             "required": MANIFEST["profile"]["waba_required_fields"],
         },
-        "SentDmServicesEndpointsCustomerAPIv3RequestsProfilesCompleteProfileRequest": {
+        "SentDmServicesEndpointsCustomerAPIv3ProfilesRequestsCompleteProfileRequest": {
             "type": "object",
             "required": MANIFEST["profile"]["complete_required_fields"],
         },
-        "SentDmServicesEndpointsCustomerAPIv3RequestsCampaignsCampaignData": {
+        "SentDmServicesEndpointsCustomerAPIv3BrandsCampaignsRequestsCampaignData": {
             "type": "object",
             "required": MANIFEST["campaign"]["required_fields"],
         },
@@ -50,7 +56,7 @@ def minimal_openapi() -> dict:
             "type": "string",
             "enum": MANIFEST["campaign"]["use_case_values"],
         },
-        "SentDmServicesEndpointsCustomerAPIv3RequestsCampaignsCampaignUseCaseData": {
+        "SentDmServicesEndpointsCustomerAPIv3BrandsCampaignsRequestsCampaignUseCaseData": {
             "type": "object",
             "properties": {
                 "sampleMessages": {
@@ -99,8 +105,40 @@ class OpenApiDriftTests(unittest.TestCase):
 
     def test_property_change(self) -> None:
         document = minimal_openapi()
-        document["components"]["schemas"]["SentDmServicesEndpointsCustomerAPIv3RequestsCreateTemplateRequest"]["properties"]["newField"] = {}
+        document["components"]["schemas"]["SentDmServicesEndpointsCustomerAPIv3TemplatesRequestsCreateTemplateRequest"]["properties"]["newField"] = {}
         self.assert_drift(document, "template.allowed_fields")
+
+    def test_channel_limits_are_distinct_from_the_shared_ceiling(self) -> None:
+        document = minimal_openapi()
+        schemas = document["components"]["schemas"]
+        bodies = schemas["SentDmServicesCommonEntitiesTemplateBody"]["properties"]
+        schemas["Mms"] = bodies["mms"]
+        schemas["Mms"]["allOf"] = [{"$ref": "#/components/schemas/SentDmServicesCommonEntitiesTemplateBodyContent"}]
+        bodies["mms"] = {"allOf": [{"$ref": "#/components/schemas/Mms"}]}
+        bodies["sms"]["allOf"] = [{"$ref": "#/components/schemas/SentDmServicesCommonEntitiesTemplateBodyContent"}]
+        original = copy.deepcopy(document)
+        result = CHECKER.evaluate_openapi(document, MANIFEST, source("openapi", "https://example.com", "openapi"))
+        self.assertEqual(document, original)
+        self.assertEqual(result["status"], "ok")
+        bodies["sms"]["properties"]["template"]["maxLength"] = 3072
+        self.assert_drift(document, "template.body_max_length.sms")
+        schemas["Mms"]["properties"]["template"]["maxLength"] = 1024
+        self.assert_drift(document, "template.body_max_length.mms")
+
+
+class CatalogPageTests(unittest.TestCase):
+    def test_published_names_are_checked_separately_from_authenticated_discovery(self):
+        sources = json.loads(CHECKER.CATALOG_PATH.read_text())["sources"]
+        source = next(item for item in sources if item["id"] == "mcp-catalog")
+        names = source["checks"][0]["expected"]
+        html = "".join(f"<li><code>{name}</code></li>" for name in reversed(names))
+        for body, status in [
+            (html + html, "ok"),
+            (html + "<li><code>sample.added</code></li>", "drift"),
+            (html.replace("account.get", ""), "drift"),
+            ("<html>Missing catalog</html>", "malformed"),
+        ]:
+            self.assertEqual(CHECKER.evaluate_document(body, source)["status"], status)
 
 
 class SourceFailureTests(unittest.TestCase):

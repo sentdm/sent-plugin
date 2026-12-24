@@ -1,21 +1,24 @@
 ---
 name: sent-profile-provisioning
-description: Lists, inspects, creates, updates, and deletes Sender Profiles through Sent MCP tools and executes the broader Sender Profile lifecycle over the API — creating profiles with the right inheritance, sharing, billing, and WhatsApp options, driving profile completion and its callback, managing 10DLC campaigns per profile, and administering users and roles. Use when calling POST /v3/profiles, handling a completion callback or unclear profile status, choosing inherit or dedicated resources, wiring per-tenant onboarding, or inviting and role-managing users.
+description: Lists, inspects, creates, updates, and deletes Sender Profiles through Sent MCP tools and guides the REST lifecycle. Use to choose profile billing, set who receives event notifications, manage inheritance, troubleshoot completion callbacks, register campaigns or administer users and roles.
 ---
 
 # Sent Profile Provisioning
 
-This skill is the execution counterpart to profile architecture: once the tenancy boundary is decided, it drives the API calls, the completion callback, the campaign registration, and the user administration that make a profile able to send. Design the boundary with `sender-profile-architect` first; provision it here.
+Use `sender-profile-architect` to choose the tenant boundary. For provisioning, distinguish the MCP tools, the current REST API and the deprecated completion flow.
 
 ## Live MCP profile operations
+
+In ChatGPT and Codex, do not collect, display or submit tax IDs, other government identifiers or identity documents. If provisioning needs any of them, stop before creating the profile and direct the user to the Sent Dashboard. This applies even when a setup plan marks the call as available.
 
 Use `sender_profiles.list`, `sender_profiles.get`, `sender_profiles.create`, `sender_profiles.update`, and `sender_profiles.delete` through client-managed OAuth 2.1/PKCE. Never request or expose credentials. Validate the calling organization with `account.get` before a mutation.
 
 These tools operate under the authenticated organization. The target argument is `id`, not `profileId`; no `sender_profiles.*` tool accepts an acting `profileId`. Profile grants own no child profiles and receive an empty list. Reauthorize with organization scope to manage its profiles.
 
 - **List/get:** list uses `page` (1-based) and `pageSize` (1-100, default 20) and reports channel readiness. Use real IDs from that list. Get returns `found`/`item`; `found: false` does not distinguish nonexistent, deleted, and another organization's profile. Do not infer cross-tenant existence.
-- **Create:** requires `name`, `shortName`, and `idempotencyKey`. `shortName` is 3-11 letters, numbers, or spaces with at least one letter. Optional arguments are `description`, `smsCountry`, `smsNumberType`, `smsSenderValue`, `smsAreaCodes`, and `compliance`. A supplied `smsCountry` requires `smsNumberType`; omission uses the organization's shared routes. For a dedicated SMS market, use `sent-compliance` to inspect requirements and fill its setup plan first. Provisioning can claim a number and incur registration fees. WhatsApp, RCS, billing, document uploads, inheritance flags, and sandbox arguments are not exposed by this MCP create tool. Required document uploads block it before any write; use the dashboard or documented REST flow. No one-time API key is returned.
-- **Update:** fetch the exact target, then supply `id` and only the changed fields among `name`, `shortName`, and `description`. Omitted fields stay unchanged; explicit `description: null` clears the description. Name and short name cannot be cleared. At least one field is required. Do not populate omitted fields with null or assume this updates channel configuration.
+- **Create:** check `onboarding.status` first. Supply `name`, `shortName` (3–11 letters, digits or spaces with at least one letter) and `idempotencyKey`. Optionally add `description`. For a dedicated SMS sender, use `sent-compliance` to prepare `smsCountry`, `smsNumberType`, `smsSenderValue`, `smsAreaCodes` and `compliance`. A country requires a number type. Otherwise shared routes apply where available. Provisioning can claim a number and incur fees. Required uploads need the Dashboard or REST. This call returns no one-time API key.
+- Ask who pays and who receives email. Set `billingInherit` to true for organization billing or false for profile-only billing. Omitting it spends the profile balance first and uses the organization for the remainder. Check the returned `billingModel`. Billing is fixed at creation. Omitting `notifications` defaults to the organization.
+- **Update:** fetch the target, then supply `id` and at least one changed field among `name`, `shortName`, `description` and `notifications`. Notification targets are `ORGANIZATION`, `SENDER_PROFILE` or `ORGANIZATION_AND_SENDER_PROFILE`. Omitted fields stay unchanged. Only `description` accepts null to clear it. Billing and channel settings cannot be changed here.
 - **Delete:** fetch and preview the target. Explain that deletion can disconnect WhatsApp, release numbers, and disable live routes. Supply `id` and a nonempty `idempotencyKey`. `deleted: false` means no matching owned profile was deleted and does not prove another tenant's profile exists.
 
 For every create, update, or delete, preview the organization, exact target or payload, and side effects, then require explicit confirmation immediately before the call. Changes invalidate confirmation. Every retry needs a new preview and confirmation.
@@ -24,14 +27,20 @@ Create and delete use durable receipts. Reuse the original key and arguments for
 
 MCP has no profile completion, campaign-management, user-management, or market-addition tools. Use the dashboard or the separately documented REST workflow for those tasks; do not invent tools.
 
-## Broader REST workflow
+## Current REST workflow
+
+Follow the [Sender Profiles API guide](https://docs.sent.dm/start/advanced/sender-profiles-api). Use an onboarded organization and its admin key. Call `POST /v3/sender-profiles` with `name` and `short_name`. The latter requires 3–11 letters, digits or spaces with at least one letter. Store the one-time `api_key` securely without printing or returning it in chat.
+
+A `201` means creation finished. A `202` means some provisioning is pending. Both skip completion and callbacks. Read `GET /v3/sender-profiles/{id}` for each market and channel. Use `channels.sms` for a dedicated SMS sender and `compliance.brand` and `compliance.campaign` for US registration. Confirm readiness before sending.
+
+## Legacy REST workflow
 
 The following `/v3/profiles` guidance describes the legacy REST lifecycle and its callbacks, not arguments for `sender_profiles.*`. For new REST profile provisioning, check the current API reference for `/v3/sender-profiles`; never mechanically substitute paths, snake_case REST fields, or legacy completion semantics into an MCP call.
 
 ### Provisioning sequence
 
 1. **Confirm the credential.** `POST /v3/profiles` requires an organization key with `admin`. Profile-scoped keys cannot create profiles, and a profile key that sends `x-profile-id` receives `403`.
-2. **Decide inheritance and sharing before the call.** These flags shape compliance posture and are awkward to unwind later.
+2. **Decide brand and campaign inheritance.** Contact and template sharing flags are ignored.
 3. **Create the profile**, validating the payload with `"sandbox": true` first when the shape is uncertain. Use a different idempotency key for the live create because a successful sandbox response is cached for 24 hours.
 4. **Attach or inherit WhatsApp** via exactly one of the three supported paths.
 5. **Register campaigns** for US SMS under the profile.
@@ -41,17 +50,13 @@ The following `/v3/profiles` guidance describes the legacy REST lifecycle and it
 
 ## Create payload essentials
 
-`name` is the only required field. The consequential optional fields group into identity, sharing, inheritance, billing, WhatsApp, and brand.
+`name` is the only required field. The consequential optional fields group into identity, TCR inheritance, billing, WhatsApp, and brand.
 
 ```json
 {
   "name": "Northwind Retail",
   "short_name": "Northwind",
   "description": "Retail brand tenant",
-  "allow_contact_sharing": false,
-  "allow_template_sharing": false,
-  "inherit_contacts": false,
-  "inherit_templates": false,
   "inherit_tcr_brand": true,
   "inherit_tcr_campaign": true,
   "billing_model": "profile",
@@ -79,14 +84,14 @@ Field-by-field rules, error codes, and the update-only fields are in [references
 | --- | --- | --- |
 | `inherit_tcr_brand` | Use the organization's registered brand | A `brand` object in the same request is rejected |
 | `inherit_tcr_campaign` | Use the organization's campaigns | Those campaigns are read-only for this profile; creating one returns a validation error |
-| `inherit_contacts` | Read the organization's contacts | No contact isolation between tenants |
-| `inherit_templates` | Read the organization's templates | No template isolation between tenants |
+
+Profiles see only their own contacts and templates. The organization can see the records of all its profiles. The old contact and template inheritance and sharing flags have no effect.
 
 An inherited brand with `inherit_tcr_campaign: false` is a supported and common pattern: shared legal identity, dedicated messaging use cases per tenant.
 
 ## WhatsApp: exactly three paths
 
-1. Organization Embedded Signup, performed in the Sent Dashboard. **No public endpoint starts this flow.**
+1. Hosted Embedded Signup through the Sent Dashboard or a link from `waba-embedded-signup`.
 2. Child-profile inheritance — omit `whatsapp_business_account` once the organization has a WABA.
 3. Dedicated profile credentials — supply `whatsapp_business_account` with `waba_id` and `access_token`, optionally `phone_number_id`.
 
@@ -103,7 +108,7 @@ Supplying credentials on `POST /v3/profiles` is not an Embedded Signup endpoint.
 }
 ```
 
-A `202` means processing started and carries no final status. A `200` means the profile was already complete and its body carries a status. The callback body is `{profileId, success, status, timestamp}` and is **delivered once with no retry**, so the receiver must be live before the call and the flow must degrade to polling `GET /v3/profiles/{profileId}`. This callback is separate from subscribed Sent webhooks and is not documented as carrying the webhook HMAC headers; use a unique callback path tied to the provisioning record, reject unknown profile ids, and treat polling as the authoritative recovery path.
+A `202` means processing started. A `200` means the profile was already complete. Callback delivery is not guaranteed. Make the receiver idempotent, reject unknown profile IDs and use a unique callback path per record. If no callback arrives, read `GET /v3/profiles/{profileId}` before any retry. Never assume a particular retry count or the signature headers used by subscribed webhooks.
 
 Profile status vocabulary differs by surface: the create response demonstrates lowercase `incomplete`, the completion `200` demonstrates lowercase `completed`, the completion callback uses `COMPLETED`, `SUBMITTED`, and `failed`, and `GET /v3/profiles/{id}` documents `approved`, `submitted`, `processing`, and `failed`. Do not assert a closed enum, do not lowercase-normalize into a fixed set, and record which surface produced each value. Compare statuses case-insensitively and preserve unknown strings.
 

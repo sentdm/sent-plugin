@@ -1,4 +1,4 @@
 interface:
   display_name: "Sent Contacts"
-  short_description: "Safely inspect and manage Sent contacts"
-  default_prompt: "Use $sent-contacts to review and safely update my Sent contacts."
+  short_description: "Find and import contacts, check duplicates and message counts"
+  default_prompt: "Use $sent-contacts to check this contact list for duplicates before import."

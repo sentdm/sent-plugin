@@ -1,0 +1,4 @@
+{
+  "1.1.0": "Draft Sent Agents for voice and messaging, check onboarding steps and schedule messages. Update channel availability, delivery reports, template validation, webhook handling and Sender Profile guidance. Add confirmation for paid number lookups.",
+  "0.4.0": "Add Sent Agents drafts for voice and messaging, business onboarding and scheduled messages. Update channel availability, delivery reporting and the skill catalog."
+}

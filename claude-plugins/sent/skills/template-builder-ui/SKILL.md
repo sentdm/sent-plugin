@@ -11,18 +11,18 @@ Design the interface around Sent's v3 `definition` contract. The UI may import M
 
 Use one draft object with:
 
-- optional `category` and `language`;
-- required `definition.body.multiChannel`;
-- optional complete body overrides for `sms`, `whatsapp`, and `rcs`;
+- optional `name`, `category` and `language`
+- either `definition.body.multiChannel` or the pair `sms` and `whatsapp`
+- optional `rcs` and `mms` bodies on either base
 - optional `definition.header`, `footer`, `buttons`, `definitionVersion`, and `authenticationConfig`;
 - submission controls for `creation_source`, `submit_for_review`, and `sandbox`.
 
-Do not expose top-level create fields named `name`, `channels`, `body`, `header`, or `buttons`. If the product needs an internal display label, keep it outside the Sent create payload.
+Allow an optional display name and offer `auto_create_for_sp` only for eligible organizations. Default it to false and confirm the scope before enabling it. Keep `channels`, `body`, `header` and `buttons` out of the request root.
 
 ## Recommended editor sequence
 
 1. Capture intent and category.
-2. Write the `multiChannel` body.
+2. Choose shared copy or separate SMS and WhatsApp bodies.
 3. Insert variables as structured entities.
 4. Add optional per-channel overrides.
 5. Add header, footer, and buttons where supported.
@@ -45,7 +45,7 @@ Renumber atomically when variables move. Never let users edit placeholder syntax
 
 Apply the exact rules in [references/template-validation-matrix.md](references/template-validation-matrix.md), including:
 
-- a 1,024-character maximum for every body;
+- 1,024 UTF-16 code units for shared, SMS and WhatsApp text, 3,072 for RCS and 1,600 for MMS
 - 60 characters for header and footer;
 - no footer variables;
 - 10 buttons total;
@@ -93,9 +93,9 @@ Do not autosubmit on save.
 
 ## Lifecycle UX
 
-Resource status values currently include `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, and `PAUSED`. Keep an unknown-state renderer.
+Resource status values currently include `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `PAUSED`, `DISABLED` and `REVOKED`. Keep an unknown-state renderer.
 
-WhatsApp template webhook events use `field: "templates"`, no `sub_type`, and no `event`; the status is `payload.status`. Provider values can include `CATEGORY_UPDATED`, `DISABLED`, and other future strings. See [references/template-status-handling.md](references/template-status-handling.md).
+For `field: "templates"`, read `payload.status` and treat `event` as optional. Published statuses such as `CATEGORY_UPDATED` and `DISABLED` carry an event name. Preserve unmapped statuses without requiring `event` or `sub_type`. See [references/template-status-handling.md](references/template-status-handling.md).
 
 ## Accessibility and failure recovery
 

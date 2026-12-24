@@ -15,3 +15,9 @@ cases:
   - query: "Rewrite my WhatsApp template so Meta will approve it, then find the existing version in Sent."
     expect: ambiguous
     rationale: Content authoring belongs to waba-template-author while retrieval of the current Sent record belongs here.
+  - query: "Save this appointment reminder as a Sent template and submit it for review."
+    expect: trigger
+    rationale: Create the record with review requested in the same call.
+  - query: "Search for my invoice templates by words in the slug."
+    expect: trigger
+    rationale: Use template search for a partial match.

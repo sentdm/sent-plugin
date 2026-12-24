@@ -2,7 +2,7 @@
 
 ## Marketplace with fifty merchants
 
-Use one organization and one Sender Profile per merchant. Give independently operated merchant runtimes profile keys; keep an organization key only in the trusted control plane. Each merchant can inherit organization templates while owning a dedicated campaign under the inherited organization brand if policy permits.
+Use one organization and one Sender Profile per merchant. Give independently operated merchant runtimes profile keys; keep an organization key only in the trusted control plane. Each merchant uses its own templates and can own a dedicated campaign under the inherited organization brand if policy permits.
 
 ## One enterprise brand with regional teams
 
@@ -10,7 +10,7 @@ A shared profile may be defensible when every team uses the same legal/consumer 
 
 ## Dedicated WABA tenant
 
-Create the profile with:
+For legacy `/v3/profiles` only, create the profile with the following payload.
 
 ```json
 {
@@ -32,11 +32,11 @@ After organization Embedded Signup is complete, omit `whatsapp_business_account`
 
 ## Dedicated 10DLC brand
 
-Set `inherit_tcr_brand: false` and include `brand` with `POST /v3/profiles`. Create campaigns through `/v3/profiles/{profileId}/campaigns`. Do not create a free-standing brand resource.
+For the legacy flow, set `inherit_tcr_brand: false` and include `brand` with `POST /v3/profiles`. Create campaigns through `/v3/profiles/{profileId}/campaigns`. Do not create a free-standing brand resource.
 
 ## Shared SMS number reference
 
-Use `sending_phone_number_profile_id` when a profile intentionally reuses another profile's SMS configuration. Record the source profile and prevent circular references. A direct `sending_phone_number` is a different mode and should not be conflated with the profile reference.
+The legacy API ignores `sending_phone_number_profile_id`. Give each profile its own sender through `channels.sms`.
 
 ## Webhook routing
 

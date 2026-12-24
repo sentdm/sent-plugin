@@ -2,7 +2,7 @@
 
 All examples in the first section are bodies for `POST /v3/templates` and are expected to pass `scripts/lint_waba_template.py`. Synthetic values are used throughout.
 
-## Utility with a WhatsApp override
+## Utility with separate SMS and WhatsApp bodies
 
 <!-- sent-template-request -->
 ```json
@@ -12,17 +12,17 @@ All examples in the first section are bodies for `POST /v3/templates` and are ex
   "definition": {
     "header": null,
     "body": {
-      "multiChannel": {
-        "type": "body",
-        "template": "Hi {{0:variable}}, your appointment is on {{1:variable}}.",
+      "sms": {
+        "type": "text",
+        "template": "Hi {{0:variable}}, your appointment is on {{1:variable}}. Please confirm.",
         "variables": [
           {"id": 0, "name": "customerName", "type": "variable", "props": {"sample": "Avery"}},
           {"id": 1, "name": "appointmentTime", "type": "variable", "props": {"sample": "August 14 at 10:30 AM"}}
         ]
       },
       "whatsapp": {
-        "type": "body",
-        "template": "Hello {{0:variable}}. Your appointment is confirmed for {{1:variable}}.",
+        "type": "text",
+        "template": "Hello {{0:variable}}. Your appointment is confirmed for {{1:variable}}. See you then.",
         "variables": [
           {"id": 0, "name": "customerName", "type": "variable", "props": {"sample": "Avery"}},
           {"id": 1, "name": "appointmentTime", "type": "variable", "props": {"sample": "August 14 at 10:30 AM"}}
@@ -54,7 +54,7 @@ All examples in the first section are bodies for `POST /v3/templates` and are ex
     "header": null,
     "body": {
       "multiChannel": {
-        "type": "body",
+        "type": "text",
         "template": "Your verification code is {{0:variable}}.",
         "variables": [
           {"id": 0, "name": "verificationCode", "type": "variable", "props": {"sample": "482193"}}

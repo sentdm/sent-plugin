@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent Compliance"
-  short_description: "Inspect SMS requirements and setup plans"
-  default_prompt: "Use $sent-compliance to inspect SMS sender requirements for my target market."
+  display_name: "Sent SMS Compliance"
+  short_description: "Check SMS sender requirements by country and number type"
+  default_prompt: "Use $sent-compliance to list the documents I need for a US toll-free SMS number."

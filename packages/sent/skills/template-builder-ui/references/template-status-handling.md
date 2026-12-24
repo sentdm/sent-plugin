@@ -2,7 +2,7 @@
 
 ## Resource states
 
-Sent template resources currently surface `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, and `PAUSED`. Use an unknown state in the UI because contracts evolve.
+Sent template resources currently surface `DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `PAUSED`, `DISABLED` and `REVOKED`. Use an unknown state in the UI because contracts evolve.
 
 ## Provider webhook states
 
@@ -11,6 +11,7 @@ WhatsApp approval events use this envelope:
 ```json
 {
   "field": "templates",
+  "event": "templates.category_updated",
   "timestamp": "2026-08-09T12:00:00Z",
   "payload": {
     "account_id": "00000000-0000-0000-0000-000000000000",
@@ -26,7 +27,7 @@ WhatsApp approval events use this envelope:
 }
 ```
 
-Template events have `field: "templates"` and no `sub_type` or `event`. Known provider values include `PENDING`, `APPROVED`, `REJECTED`, and `CATEGORY_UPDATED`; values such as `PAUSED` and `DISABLED` may be forwarded verbatim.
+Route template events by `field: "templates"` and read `payload.status`. Sent sets `event` for published transitions and omits it for unmapped statuses. Preserve unknown values. Never require `sub_type`.
 
 ## UI behavior
 
@@ -36,7 +37,7 @@ Template events have `field: "templates"` and no `sub_type` or `event`. Known pr
 | `PENDING` | Lock provider-reviewed fields and show submission time. |
 | `APPROVED` | Show usable status and immutable submitted content. |
 | `REJECTED` | Show the reason and create a revision path. |
-| `PAUSED` / `DISABLED` | Block new WhatsApp usage and surface remediation. |
+| `PAUSED` / `DISABLED` / `REVOKED` | Block new WhatsApp usage and surface remediation. |
 | `CATEGORY_UPDATED` | Show old/new category when known and re-evaluate pricing/policy UX. |
 | Unknown | Preserve raw value, use a neutral badge, and avoid destructive assumptions. |
 

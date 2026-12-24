@@ -15,3 +15,6 @@ cases:
   - query: "Build an opted-in campaign audience and message everyone in it."
     expect: ambiguous
     rationale: Contact selection may use this skill, while consent validation and the confirmed send are separate messaging or compliance work.
+  - query: "This contact wrote 'please stop sending me reminders'. Record their opt-out."
+    expect: trigger
+    rationale: Record a direct opt-out request without deleting the contact.

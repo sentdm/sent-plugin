@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent Workflow Router"
-  short_description: "Route broad Sent messaging requests"
-  default_prompt: "Use $sent to identify the safest Sent workflow for my request."
+  display_name: "Sent AI Agents and Messaging"
+  short_description: "Build AI voice agents and manage SMS, WhatsApp and RCS messaging"
+  default_prompt: "Use $sent to show how Sent can handle phone calls and text reminders for my business."

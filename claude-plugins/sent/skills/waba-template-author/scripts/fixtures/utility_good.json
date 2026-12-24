@@ -8,9 +8,9 @@
       "variables": []
     },
     "body": {
-      "multiChannel": {
-        "type": "body",
-        "template": "Hi {{0:variable}}, order {{1:variable}} is ready.",
+      "whatsapp": {
+        "type": "text",
+        "template": "Hi {{0:variable}}, your order {{1:variable}} is ready.",
         "variables": [
           {
             "id": 0,
@@ -27,11 +27,11 @@
         ]
       },
       "sms": {
-        "type": "body",
-        "template": "Order {{1:variable}} is ready.",
+        "type": "text",
+        "template": "Your order {{0:variable}} is ready.",
         "variables": [
           {
-            "id": 1,
+            "id": 0,
             "name": "orderNumber",
             "type": "variable",
             "props": {"sample": "A-1042"}

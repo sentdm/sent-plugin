@@ -6,10 +6,35 @@
       "mutation": "read_only",
       "confirmation_required": false
     },
+    "agents.add_contacts": {
+      "owner": "sent-agents",
+      "mutation": "state_changing",
+      "confirmation_required": true
+    },
+    "agents.create": {
+      "owner": "sent-agents",
+      "mutation": "state_changing",
+      "confirmation_required": true
+    },
+    "agents.get": {
+      "owner": "sent-agents",
+      "mutation": "read_only",
+      "confirmation_required": false
+    },
+    "agents.update": {
+      "owner": "sent-agents",
+      "mutation": "state_changing",
+      "confirmation_required": true
+    },
     "balance.get": {
       "owner": "sent-account-readiness",
       "mutation": "read_only",
       "confirmation_required": false
+    },
+    "channels.whatsapp.signup_link": {
+      "owner": "waba-embedded-signup",
+      "mutation": "state_changing",
+      "confirmation_required": true
     },
     "compliance.requirements": {
       "owner": "sent-compliance",
@@ -43,6 +68,16 @@
     },
     "contacts.message_summary": {
       "owner": "sent-contacts",
+      "mutation": "read_only",
+      "confirmation_required": false
+    },
+    "contacts.opt_out": {
+      "owner": "sent-contacts",
+      "mutation": "destructive",
+      "confirmation_required": true
+    },
+    "conversations.get": {
+      "owner": "sent-two-way-messaging",
       "mutation": "read_only",
       "confirmation_required": false
     },
@@ -81,9 +116,34 @@
       "mutation": "destructive",
       "confirmation_required": true
     },
+    "numbers.list": {
+      "owner": "sent-analytics",
+      "mutation": "read_only",
+      "confirmation_required": false
+    },
     "numbers.lookup": {
       "owner": "sent-analytics",
       "mutation": "state_changing",
+      "confirmation_required": true
+    },
+    "onboarding.auto_charge.set": {
+      "owner": "sent-onboarding",
+      "mutation": "state_changing",
+      "confirmation_required": true
+    },
+    "onboarding.business.lookup": {
+      "owner": "sent-onboarding",
+      "mutation": "read_only",
+      "confirmation_required": false
+    },
+    "onboarding.business.submit": {
+      "owner": "sent-onboarding",
+      "mutation": "state_changing",
+      "confirmation_required": true
+    },
+    "onboarding.payment_method.link": {
+      "owner": "sent-onboarding",
+      "mutation": "read_only",
       "confirmation_required": false
     },
     "onboarding.status": {
@@ -116,6 +176,11 @@
       "mutation": "state_changing",
       "confirmation_required": true
     },
+    "templates.create": {
+      "owner": "sent-templates",
+      "mutation": "state_changing",
+      "confirmation_required": true
+    },
     "templates.delete": {
       "owner": "sent-templates",
       "mutation": "destructive",
@@ -133,6 +198,11 @@
     },
     "templates.list": {
       "owner": "sent-templates",
+      "mutation": "read_only",
+      "confirmation_required": false
+    },
+    "webhooks.list": {
+      "owner": "sent-webhook-engineer",
       "mutation": "read_only",
       "confirmation_required": false
     }

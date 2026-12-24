@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent Routing Strategist"
-  short_description: "Choose channels and diagnose Sent routes"
-  default_prompt: "Use $sent-routing-strategist to decide how my Sent messages should reach recipients across channels."
+  display_name: "Sent Message Routing"
+  short_description: "Plan SMS fallback and diagnose duplicate messages"
+  default_prompt: "Use $sent-routing-strategist to explain how to fall back from RCS to SMS without duplicate texts."

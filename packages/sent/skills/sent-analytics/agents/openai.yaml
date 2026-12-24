@@ -1,4 +1,4 @@
 interface:
   display_name: "Sent Analytics"
-  short_description: "Query Sent number and messaging analytics"
-  default_prompt: "Use $sent-analytics to review Sent deliverability for a specific period."
+  short_description: "Find numbers for voice and two-way SMS. Check delivery metrics"
+  default_prompt: "Use $sent-analytics to find which of my numbers can take phone calls and receive SMS replies."

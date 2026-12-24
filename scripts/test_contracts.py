@@ -45,8 +45,11 @@ CAMPAIGN = load_module(
 class ValidatorManifestContractTests(unittest.TestCase):
     def test_manifest_statuses_and_buttons(self) -> None:
         contract = MANIFEST["template_create"]
+        self.assertEqual(set(contract["allowed_fields"]), TEMPLATE.TOP_LEVEL_FIELDS)
+        self.assertEqual(set(contract["unsupported_top_level_fields"]), TEMPLATE.CREATE_UNSUPPORTED_FIELDS)
+        self.assertEqual(contract["body_max_lengths"], TEMPLATE.BODY_LIMITS)
         self.assertEqual(set(contract["button_types"]), TEMPLATE.VALID_BUTTON_TYPES)
-        self.assertEqual(contract["resource_statuses"], ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAUSED"])
+        self.assertEqual(contract["resource_statuses"], ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAUSED", "DISABLED", "REVOKED"])
 
     def test_campaign_manifest_values_match_validator(self) -> None:
         self.assertEqual(set(MANIFEST["campaign"]["use_case_values"]), CAMPAIGN.USE_CASES)
@@ -90,6 +93,57 @@ class RepositoryMetadataContractTests(unittest.TestCase):
         self.assertEqual(set(metadata.skills), {path.stem for path in (ROOT / "evals").glob("*.yaml")})
         self.assertTrue(all(tool.owner in metadata.skills for tool in metadata.tools.values()))
 
+    def test_listing_sources_propagate_without_changing_workflows(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "source"
+            output = Path(directory) / "output"
+            shutil.copytree(ROOT / "packages", source / "packages")
+            shutil.copytree(ROOT / "adapter-sources", source / "adapter-sources")
+            shutil.copy2(ROOT / "chatgpt-app-submission.json", source)
+            shared = source / "adapter-sources/shared"
+            catalog = json.loads((shared / "marketplace.json").read_text())
+            catalog.update(description="Shared description.", short_description="Updated subtitle",
+                           chatgpt_description="ChatGPT copy.", featured_skills=["waba-template-author"])
+            (shared / "marketplace.json").write_text(json.dumps(catalog))
+            skills = json.loads((shared / "skills.json").read_text())
+            entry = skills["waba-template-author"]
+            entry.update(short_description='Review "WhatsApp" templates: draft | ready',
+                         description="Review WhatsApp templates. Use for these examples: drafts and revisions.",
+                         default_prompt="Use $waba-template-author to review this draft.")
+            (shared / "skills.json").write_text(json.dumps(skills))
+
+            GENERATOR.build(output, source_root=source)
+
+            original = json.loads((source / "chatgpt-app-submission.json").read_text())
+            original["app_info"].update(subtitle="Updated subtitle", description="ChatGPT copy.")
+            self.assertEqual(json.loads((output / "chatgpt-app-submission.json").read_text()), original)
+            path = Path("skills/waba-template-author/SKILL.md")
+            old_body = (source / "packages/sent" / path).read_text().split("---", 2)[2]
+            for folder in (".", "packages/sent", "plugins/sent", "claude-plugins/sent"):
+                with self.subTest(folder=folder):
+                    base = output / folder
+                    readme = (base / "README.md").read_text()
+                    self.assertIn(catalog["description"], readme)
+                    for field in ("support_url", "privacy_policy_url", "terms_of_service_url"):
+                        self.assertIn(f"({catalog[field]})", readme)
+                    self.assertIn(entry["short_description"].replace("|", "\\|"), readme)
+                    _, header, body = (base / path).read_text().split("---", 2)
+                    self.assertEqual(yaml.safe_load(header)["description"], entry["description"])
+                    self.assertEqual(body, old_body)
+                    ui = yaml.safe_load((base / path.parent / "agents/openai.yaml").read_text())["interface"]
+                    self.assertEqual(ui["short_description"], entry["short_description"])
+                    self.assertEqual(ui["default_prompt"], entry["default_prompt"])
+            command = (output / "claude-plugins/sent/.claude/commands/waba-template.md").read_text()
+            self.assertEqual(yaml.safe_load(command.split("---", 2)[1])["description"], entry["short_description"])
+            for file in ("plugin.json", "packages/sent/plugin.json", "plugins/sent/.codex-plugin/plugin.json",
+                         "claude-plugins/sent/.claude-plugin/plugin.json"):
+                manifest = json.loads((output / file).read_text())
+                self.assertEqual(manifest["description"], catalog["description"])
+                if "interface" in manifest or "extensions" in manifest:
+                    ui = manifest["interface"] if "interface" in manifest else manifest["extensions"]["com.openai"]["interface"]
+                    self.assertEqual(ui["shortDescription"], catalog["short_description"])
+                    self.assertEqual(ui["defaultPrompt"], [entry["default_prompt"]])
+
     def test_version_change_propagates_to_generated_manifests(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
@@ -97,6 +151,7 @@ class RepositoryMetadataContractTests(unittest.TestCase):
             output = temporary / "output"
             shutil.copytree(ROOT / "packages", source / "packages")
             shutil.copytree(ROOT / "adapter-sources", source / "adapter-sources")
+            shutil.copy2(ROOT / "chatgpt-app-submission.json", source)
             plugin_path = source / "packages" / "sent" / "plugin.json"
             plugin = json.loads(plugin_path.read_text(encoding="utf-8"))
             plugin["version"] = "9.8.7"
@@ -124,7 +179,10 @@ class ClaudeOverlayContractTests(unittest.TestCase):
 
     def test_claude_surface_is_canonical_minus_withheld(self) -> None:
         claude = json.loads((ROOT / "claude-plugins" / "sent" / "public-surface.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(self.overlay.withheld_tools), {"sender_profiles.create", "sender_profiles.delete"})
+        self.assertEqual(
+            set(self.overlay.withheld_tools),
+            {"sender_profiles.create", "sender_profiles.delete", "contacts.opt_out", "conversations.get", "agents.add_contacts"},
+        )
         self.assertEqual(
             claude["tools"],
             {name: tool for name, tool in self.canonical["tools"].items() if name not in self.overlay.withheld_tools},
@@ -133,6 +191,15 @@ class ClaudeOverlayContractTests(unittest.TestCase):
     def test_non_claude_surfaces_match_canonical(self) -> None:
         for path in (ROOT / "public-surface.json", ROOT / "plugins" / "sent" / "public-surface.json"):
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), self.canonical, path)
+
+    def test_readme_tables_match_each_tool_surface(self) -> None:
+        for folder in (".", "packages/sent", "plugins/sent", "claude-plugins/sent"):
+            with self.subTest(folder=folder):
+                package = ROOT / folder
+                text = (package / "README.md").read_text()
+                table = text.split("| Skill | Tools |", 1)[1].split("\n\n", 1)[0]
+                expected = json.loads((package / "public-surface.json").read_text())["tools"]
+                self.assertCountEqual(re.findall(r"`([^`]+)`", table), expected.keys())
 
     def test_claude_overlay_applies_each_edit_once(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -172,8 +239,7 @@ class SkillUiMetadataContractTests(unittest.TestCase):
 
     def test_marketplace_prompts_include_specialists(self) -> None:
         metadata = REPOSITORY_METADATA.load_repository_metadata(ROOT)
-        path = ROOT / "adapter-sources" / "shared" / "marketplace.json"
-        catalog = json.loads(path.read_text(encoding="utf-8"))
+        catalog, _ = REPOSITORY_METADATA.load_listing(ROOT)
         prompts = catalog["default_prompts"]
         invoked = {
             match.group(1)
@@ -220,6 +286,10 @@ class DocumentationSourceContractTests(unittest.TestCase):
     def test_network_monitoring_is_isolated_from_pr_validation(self) -> None:
         validation = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
         freshness = (ROOT / ".github" / "workflows" / "documentation-freshness.yml").read_text(encoding="utf-8")
+        self.assertIn("python scripts/check_release.py", validation)
+        self.assertIn("python scripts/test_release.py", validation)
+        self.assertIn("docs/PUBLIC_RELEASE.md", validation)
+        self.assertNotIn("--oauth-metadata", validation)
         self.assertNotIn("schedule:", validation)
         self.assertNotIn("python scripts/check_live_contract.py\n", validation)
         for required in (
@@ -231,6 +301,8 @@ class DocumentationSourceContractTests(unittest.TestCase):
             "if: always()",
             "actions/upload-artifact@",
             "python scripts/run_model_routing_eval.py",
+            "python scripts/check_mcp_catalog.py --token-stdin",
+            "python scripts/check_release.py --oauth-metadata",
         ):
             self.assertIn(required, freshness)
 

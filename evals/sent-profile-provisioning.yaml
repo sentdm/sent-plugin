@@ -5,7 +5,7 @@ cases:
     rationale: The canonical provisioning sequence from create through completion, campaigns, and users.
   - query: "My profile completion callback never arrived. What now?"
     expect: trigger
-    rationale: The completion callback is delivered once with no retry, so the polling reconciliation path belongs here.
+    rationale: Legacy callbacks can be missed. Poll before retrying. New profiles have no completion callback.
   - query: "Should inherit_tcr_campaign be true or false for per-tenant 10DLC use cases?"
     expect: trigger
     rationale: Inheritance flag mechanics and the inherited-brand with dedicated-campaign pattern are core content.
@@ -42,3 +42,9 @@ cases:
   - query: The profile create timed out; retry it with a new key.
     expect: trigger
     rationale: Reconcile the existing receipt and keep the original operation key.
+  - query: "Which billing choice uses my organization's balance only after the profile runs out?"
+    expect: trigger
+    rationale: Omitting billingInherit selects the combined billing model at creation.
+  - query: "Notify both our organization and this profile when events occur."
+    expect: trigger
+    rationale: Update the notification target without changing billing.

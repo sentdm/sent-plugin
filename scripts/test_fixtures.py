@@ -74,8 +74,8 @@ def template_base() -> dict:
             "header": None,
             "body": {
                 "multiChannel": {
-                    "type": "body",
-                    "template": "Hi {{0:variable}}.",
+                    "type": "text",
+                    "template": "Hi {{0:variable}}, your order is ready.",
                     "variables": [
                         {"id": 0, "name": "name", "type": "variable", "props": {"sample": "Avery"}}
                     ],
@@ -325,6 +325,47 @@ class DirectTemplateTests(unittest.TestCase):
         payload["definition"]["buttons"] = [button("URL", index) for index in range(1, 4)]
         self.assert_invalid(payload, "URL allows at most 2")
 
+    def test_template_creation_options(self) -> None:
+        valid = dict(template_base(), name=" " + "a" * 255, auto_create_for_sp=False)
+        self.assert_valid(valid)
+        for name in (123, "   SeNt_reserved", "a" * 256):
+            self.assert_invalid(dict(valid, name=name), "name")
+        self.assert_invalid(dict(valid, auto_create_for_sp=1), "must be boolean")
+
+    def test_body_strategies_and_channel_limits(self) -> None:
+        payload = template_base()
+        body = payload["definition"]["body"]
+        content = {"template": "Your order is ready."}
+        body["sms"] = content
+        self.assert_invalid(payload, "multiChannel alone")
+        del body["multiChannel"]
+        self.assert_invalid(payload, "both sms and whatsapp")
+        body["whatsapp"] = content
+        self.assert_valid(payload)
+        for key, limit in (("sms", 1024), ("whatsapp", 1024), ("rcs", 3072), ("mms", 1600)):
+            body[key] = {"template": "📦" * (limit // 2)}
+            self.assert_valid(payload)
+            body[key]["template"] += "a"
+            self.assert_invalid(payload, f"{limit:,}-character")
+            body[key] = content
+
+    def test_mms_subject_and_attachment(self) -> None:
+        payload = template_base()
+        body = payload["definition"]["body"]
+        body["mms"] = {"subject": "Order update"}
+        self.assert_invalid(payload, "non-empty string")
+        media = [{"url": "https://example.com/order.png", "mediaType": "image"}]
+        body["mms"]["media"] = media
+        self.assert_valid(payload)
+        self.assert_invalid(dict(payload, definition={"body": {"mms": body["mms"]}}), "multiChannel alone")
+        body["mms"]["subject"] = "a" * 81
+        self.assert_invalid(payload, "80 characters")
+        body["mms"]["subject"] = "Order update"
+        media[0]["url"] = "https://127.0.0.1/file"
+        self.assert_invalid(payload, "HTTPS URL")
+        media.append({})
+        self.assert_invalid(payload, "at most one attachment")
+
     def test_body_and_authentication_boundaries(self) -> None:
         payload = template_base()
         content = payload["definition"]["body"]["multiChannel"]
@@ -497,6 +538,14 @@ class PublicCliBehaviorTests(unittest.TestCase):
 
 
 class SignatureCredentialTests(unittest.TestCase):
+    def test_version_two_signature_tokens(self) -> None:
+        secret = base64.b64encode(b"synthetic-key").decode()
+        args = (secret, "synthetic-event", "1767225600", b"{}")
+        signature = SIGNATURE.compute_signature(*args)
+        self.assertTrue(SIGNATURE.signature_matches(*args, "v1,other " + signature))
+        for header in ("", "v1,other v1,wrong", signature + "extra", "v1,é"):
+            self.assertFalse(SIGNATURE.signature_matches(*args, header))
+
     def test_secret_requires_explicit_input_and_never_uses_environment(self) -> None:
         secret = "whsec_" + base64.b64encode(b"synthetic-signing-key-0123456789").decode()
         with tempfile.TemporaryDirectory() as directory:

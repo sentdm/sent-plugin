@@ -2,7 +2,7 @@
 
 ## 1. Choose the path
 
-- Organization needs its first WABA: use dashboard Embedded Signup.
+- Organization needs its first WABA: use the Dashboard or request a hosted signup link for the organization.
 - Child shares the organization WABA: create a profile and omit credentials.
 - Child owns a dedicated WABA: create a profile with `waba_id` and `access_token`; optionally include `phone_number_id`.
 

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent 10DLC Registration"
-  short_description: "Review US A2P registration evidence"
-  default_prompt: "Use $sms-10dlc-registration to review my 10DLC evidence packet for gaps."
+  display_name: "Sent A2P 10DLC Registration"
+  short_description: "Review US A2P 10DLC brand registration and SMS campaign opt-ins"
+  default_prompt: "Use $sms-10dlc-registration to check my US SMS campaign for missing opt-in evidence."

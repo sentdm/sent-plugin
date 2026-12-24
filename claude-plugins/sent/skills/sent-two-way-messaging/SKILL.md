@@ -1,6 +1,6 @@
 ---
 name: sent-two-way-messaging
-description: Designs inbound and conversational Sent flows — opt-out and opt-in keyword handling, consent state on contacts, auto-replies inside the WhatsApp 24-hour window, RCS STOP chips, conversation history retrieval, and per-channel inbound capability. Use when handling message.received events, implementing STOP or HELP behavior, restoring consent after an opt-out, building a support inbox or chatbot on Sent, or paginating conversation history.
+description: Design inbound messaging flows and explain REST conversation history. Use for two-way SMS, customer reply history, STOP and START keywords, WhatsApp reply windows, RCS STOP chips and support inboxes.
 ---
 
 # Sent Two-Way Messaging
@@ -49,6 +49,8 @@ A free-form reply is permitted only within 24 hours of the customer's last inbou
 
 ## Conversation history
 
+Use the Sent Dashboard for a live thread. For application code, follow the REST pagination and identifier rules below.
+
 Two read-only operations exist:
 
 | Operation | Returns |
@@ -56,7 +58,7 @@ Two read-only operations exist:
 | `GET /v3/conversations` | All of the customer's messages across conversations, newest first |
 | `GET /v3/conversations/{id}` | Messages within one conversation |
 
-Both require `page` (at least 1) and `page_size` (1 to 100); out-of-range values return `400`. The `events` field is always null on these endpoints, so per-message activity must come from `GET /v3/messages/{id}/activities`. There are no write, create, or read-receipt operations, and no MCP tools cover conversations — this is REST-only.
+Both require `page` (at least 1) and `page_size` (1 to 100); out-of-range values return `400`. The `events` field is always null on these endpoints, so per-message activity must come from `GET /v3/messages/{id}/activities`. Both REST endpoints are read-only.
 
 A conversation identifier is a deterministic RFC 4122 version 5 UUID derived from the customer and contact identifiers, so the same pair always yields the same id and one thread spans every channel independent of the sending number. The API never returns the id as a field, so a client that needs it computes it. The exact derivation is documented in [references/conversation-history.md](references/conversation-history.md).
 

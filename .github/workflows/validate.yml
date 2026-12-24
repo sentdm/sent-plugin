@@ -32,7 +32,7 @@ jobs:
       - name: Install Claude Code validator
         run: npm install --global @anthropic-ai/claude-code@2.1.287
 
-      - name: Reject generated adapter drift
+      - name: Check generated listings, READMEs and adapters
         run: python scripts/generate_adapters.py --check
 
       - name: Validate Agent Skills specification
@@ -41,8 +41,14 @@ jobs:
             skills-ref validate "$skill"
           done
 
-      - name: Validate package and policy
-        run: python scripts/validate.py
+      - name: Include directory checklists in the release summary
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        run: cat docs/PUBLIC_RELEASE.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate package and simulate OpenAI and Claude releases
+        run: |
+          python scripts/check_release.py
+          python scripts/test_release.py
 
       - name: Validate Claude marketplace and plugin
         run: |
@@ -57,6 +63,9 @@ jobs:
 
       - name: Test Sent API contract regressions
         run: python scripts/test_contracts.py
+
+      - name: Test MCP catalog and client variants
+        run: python scripts/test_mcp_catalog.py
 
       - name: Test freshness monitor simulations
         run: python scripts/test_live_contract.py

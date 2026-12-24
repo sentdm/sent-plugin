@@ -15,7 +15,7 @@
 
 ## Operation catalog
 
-Ten operations manage webhooks. None of them is exposed through the Sent MCP server, so webhook work is REST-only even in an agent session that already holds an MCP connection.
+The table covers ten REST operations. For an MCP inventory of endpoint hosts and subscriptions, use `webhooks.list`. Changes and delivery logs require the Dashboard or REST.
 
 | Operation | Purpose | Notes |
 | --- | --- | --- |
@@ -26,15 +26,17 @@ Ten operations manage webhooks. None of them is exposed through the Sent MCP ser
 | `PUT /v3/webhooks/{id}` | Update configuration | Replaces the mutable configuration fields |
 | `DELETE /v3/webhooks/{id}` | Remove an endpoint | Ignores `sandbox` and always deletes |
 | `GET /v3/webhooks/{id}/events` | Delivery log | Requires `page` and `page_size`; optional `search` |
-| `POST /v3/webhooks/{id}/rotate-secret` | Replace the signing secret | Old secret dies immediately; sensitive rate tier |
+| `POST /v3/webhooks/{id}/rotate-secret` | Replace the signing secret | Persist the replacement immediately. Drop any compromised secret at once. |
 | `POST /v3/webhooks/{id}/test` | Send a synthetic signed delivery | Requires `event_type`; one attempt, no retry; sensitive rate tier |
 | `PATCH /v3/webhooks/{id}/toggle-status` | Enable or disable | Operational pause without losing configuration |
 
 ## Webhook object
 
+New webhooks use version 2. It retries automatically, regardless of the stored retry and timeout values. The attempt timestamps stay null and the failure count stays at zero. Use the event log for delivery health. The counter, timeout and backoff rules below describe version 1.
+
 | Field | Meaning |
 | --- | --- |
-| `id` | Endpoint UUID; the value of `x-webhook-id` on every delivery |
+| `id` | Endpoint UUID, used as `X-Webhook-ID` on version 1 |
 | `display_name` | Required label; the only required field on create |
 | `endpoint_url` | Destination; scheme must be `http://` or `https://` |
 | `signing_secret` | `whsec_`-prefixed secret, fully visible only in the create and rotate responses |
@@ -48,7 +50,7 @@ Ten operations manage webhooks. None of them is exposed through the Sent MCP ser
 | `consecutive_failures` | Counter of consecutive failed attempts; ten disables the endpoint |
 | `created_at`, `updated_at` | Audit timestamps |
 
-The gap between `last_delivery_attempt_at` and `last_successful_delivery_at` is the fastest health signal: a recent attempt with a stale success means the endpoint is failing right now.
+For version 1, the gap between `last_delivery_attempt_at` and `last_successful_delivery_at` is the fastest health signal: a recent attempt with a stale success means the endpoint is failing right now.
 
 ## Creating a webhook
 
@@ -69,11 +71,11 @@ Only `display_name` is required, but a useful registration sets the destination,
 
 Choose `timeout_seconds` to match how fast the endpoint acknowledges, not how long processing takes. A receiver that returns `200` in 50 milliseconds and queues the work is compatible with the 5-second minimum; a receiver that writes to three downstream systems before responding will eventually breach even a 120-second ceiling under load and start accumulating consecutive failures.
 
-Choose `retry_count` against the recovery profile of the receiver. Three attempts spread over roughly seven minutes suits a stateless service behind a load balancer. Five attempts, reaching further into the capped 60-minute backoff, suits a receiver whose dependency outages last longer than a few minutes.
+Only version 1 uses `retry_count` to control delivery. For version 2, inspect the event log for actual attempts.
 
 ## Event types and filters
 
-Call `GET /v3/webhooks/event-types` rather than assuming the catalog. Two `field` families exist today: `message`, which carries an `event` naming the transition, and `templates`, which carries approval-state changes without an `event` field.
+Read `GET /v3/webhooks/event-types` for available families. Message events include `event`. Template events include `event` when `payload.status` has a published mapping. Preserve unknown statuses.
 
 Filters matter more than they appear. An unfiltered `message` subscription delivers every transition, and because a reroute re-runs the pipeline on the same message id, `queued` and `routed` can arrive several times for one logical send. Subscribing only to the transitions the application acts on reduces both traffic and the chance of a double-processing bug.
 
@@ -89,15 +91,15 @@ A practical split by consumer:
 
 ## Delivery attempts, retries, and backoff
 
-An attempt fails on any non-2xx response, a timeout past `timeout_seconds`, or a connection failure. Retries use exponential backoff: the first retry lands roughly one minute after the failure, each subsequent delay doubles, and the interval is capped at 60 minutes between attempts. Retries stop at the first 2xx or when `retry_count` is exhausted.
+On version 1, an attempt fails on any non-2xx response, a timeout past `timeout_seconds`, or a connection failure. Retries use exponential backoff: the first retry lands roughly one minute after the failure, each subsequent delay doubles, and the interval is capped at 60 minutes between attempts. Retries stop at the first 2xx or when `retry_count` is exhausted.
 
 Delivery rows report `delivery_status` as `PENDING` while queued, `RETRYING` between attempts, `DELIVERED` on success, and `FAILED` once attempts are exhausted. A `DELIVERED` outcome resets the endpoint's `consecutive_failures` to zero.
 
-Because retries are signed fresh, a retried delivery has a new `x-webhook-timestamp` and a new signature but the same payload — which is precisely why dedupe must key on payload semantics rather than on headers.
+Retries carry fresh signatures and timestamps. Deduplicate on `webhook-id` for version 2 or `X-Webhook-Event-ID` for version 1.
 
 ## Auto-disable and recovery
 
-Ten consecutive failed delivery attempts disable the endpoint. Treat every failed attempt as capable of advancing the counter, whether it is a retry of one event or the first attempt for another; do not rely on event boundaries for protection. Any success resets the counter.
+On version 1, ten consecutive failed delivery attempts disable the endpoint. Treat every failed attempt as capable of advancing the counter, whether it is a retry of one event or the first attempt for another; do not rely on event boundaries for protection. Any success resets the counter.
 
 Once `is_active` is false, Sent stops delivering. Recovery sequence:
 

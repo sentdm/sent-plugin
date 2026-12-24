@@ -1,6 +1,6 @@
 ---
 name: sent-messaging
-description: Sends SMS, WhatsApp, or RCS messages through Sent and retrieves individual message status and activity history with the Sent MCP tools. Use when a user asks to send, schedule, or preview a message, check a message ID, confirm delivery status, inspect lifecycle events, investigate a timed-out or ambiguous send, or retry safely. Use messaging-performance-analyzer for aggregate delivery diagnosis.
+description: Preview, send, schedule and track SMS, WhatsApp and RCS messages with approved Sent templates. Use for text messages, appointment reminders, order updates and delivery notifications. Check a message ID, trace delivery events, explain a failed or blocked message or investigate a timeout before retrying. Use messaging-performance-analyzer for delivery trends across many messages.
 ---
 
 # Sent Messaging
@@ -29,7 +29,9 @@ For aggregate trends, funnels, or root-cause analysis across many delivery recor
 
 ## Prepare a send
 
-1. Resolve the intended channel, Sender Profile, recipient, existing template, variables, `scheduledAt`, and `idempotencyKey`. Sends are template-only: first use `templates.list` or `templates.get` in the same acting scope, reference its real ID or name in `template`, and provide every declared variable in `template.parameters`. Never pass message text as a template name or invent a free-form text argument. Do not invent missing values.
+Before onboarding, only Sent’s built-in LOB templates to the account’s own verified phone can go out. An accepted request can later end as `BLOCKED` with `BUSINESS_035` (recipient) or `BUSINESS_036` (own template). Check `onboarding.status` and route incomplete steps to `sent-onboarding`.
+
+1. Resolve the intended channel, Sender Profile, recipient, existing template, variables, `scheduledAt`, and `idempotencyKey`. Sends are template-only. First use `templates.list` or `templates.get` in the same acting scope. Reference the real ID, slug or name in `template` and provide every declared variable in `template.parameters`. Never pass message text as a template name or invent a free-form text argument. Do not invent missing values.
 2. For a high-volume send, use `sent-account-readiness` to check `balance.get` before preparing the mutation. Stop if the available balance or account readiness is insufficient or unclear.
 3. Build the exact `messages.send` arguments without calling the tool.
 4. Show a payload preview that includes the selected organization, Sender Profile, channel, exact destination, existing template identifier and its reviewed content, variables, and scheduling/idempotency inputs. Show sensitive content once only; mask it where the operator can still verify the target.

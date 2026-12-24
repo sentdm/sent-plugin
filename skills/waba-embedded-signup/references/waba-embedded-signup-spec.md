@@ -2,8 +2,8 @@
 
 ## Capability boundaries
 
-- Organization Embedded Signup is launched in the Sent dashboard.
-- No public Sent endpoint starts that hosted signup.
+- Launch Embedded Signup in the Sent Dashboard or request a hosted link through `channels.whatsapp.signup_link` or `POST /v3/channels/whatsapp/embedded-signup`.
+- Use the selected organization or Sender Profile when verifying completion.
 - `POST /v3/profiles` can inherit the organization's WABA or accept a dedicated WABA.
 - Direct profile credentials are not an Embedded Signup endpoint.
 

@@ -9,19 +9,39 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 
+CLAUDE_COMMAND_SKILLS = {
+    "mdr-analyze": "messaging-performance-analyzer",
+    "rcs-onboard": "rcs-agent-onboarding",
+    "sender-plan": "sender-profile-architect",
+    "sent": "sent",
+    "sms-register": "sms-10dlc-registration",
+    "template-ui": "template-builder-ui",
+    "waba-auth": "waba-embedded-signup",
+    "waba-template": "waba-template-author",
+}
+
 MUTATION_CLASSES = {"read_only", "state_changing", "destructive"}
 # Security policy is independent of editable public-surface.json. A metadata
 # change must never remove a required confirmation check or move it to a skill
 # whose instructions do not protect that operation.
 REQUIRED_CONFIRMATION_TOOLS = {
-    "messages.send": ("sent-messaging", "destructive"),
+    "agents.add_contacts": ("sent-agents", "state_changing"),
+    "agents.create": ("sent-agents", "state_changing"),
+    "agents.update": ("sent-agents", "state_changing"),
+    "channels.whatsapp.signup_link": ("waba-embedded-signup", "state_changing"),
     "contacts.create_many": ("sent-contacts", "state_changing"),
     "contacts.delete": ("sent-contacts", "destructive"),
-    "templates.delete": ("sent-templates", "destructive"),
+    "contacts.opt_out": ("sent-contacts", "destructive"),
     "feedback.send": ("sent-feedback", "state_changing"),
+    "messages.send": ("sent-messaging", "destructive"),
+    "numbers.lookup": ("sent-analytics", "state_changing"),
+    "onboarding.auto_charge.set": ("sent-onboarding", "state_changing"),
+    "onboarding.business.submit": ("sent-onboarding", "state_changing"),
     "sender_profiles.create": ("sent-profile-provisioning", "state_changing"),
-    "sender_profiles.update": ("sent-profile-provisioning", "state_changing"),
     "sender_profiles.delete": ("sent-profile-provisioning", "destructive"),
+    "sender_profiles.update": ("sent-profile-provisioning", "state_changing"),
+    "templates.create": ("sent-templates", "state_changing"),
+    "templates.delete": ("sent-templates", "destructive"),
 }
 
 
@@ -86,6 +106,35 @@ def _read_json(path: Path) -> dict[str, Any]:
     return value
 
 
+def load_listing(root: Path) -> tuple[dict[str, Any], dict[str, dict[str, str]]]:
+    """Resolve shared copy and featured skill prompts for each listing."""
+    shared = root / "adapter-sources" / "shared"
+    skills = _read_json(shared / "skills.json")
+    required = {"description", "display_name", "short_description", "default_prompt", "examples"}
+    for name, fields in skills.items():
+        if not isinstance(fields, dict) or set(fields) != required:
+            raise MetadataError(f"skills.json: {name} requires {sorted(required)}")
+        for key, value in fields.items():
+            if not isinstance(value, str) or not value.strip() or len(value.splitlines()) != 1:
+                raise MetadataError(f"skills.json: {name}.{key} must be a non-empty single line")
+
+    catalog = _read_json(shared / "marketplace.json")
+    featured = catalog.pop("featured_skills", None)
+    if (not isinstance(featured, list) or not 1 <= len(featured) <= 3
+            or any(not isinstance(name, str) or name not in skills for name in featured)
+            or len(set(featured)) != len(featured)):
+        raise MetadataError("marketplace.json: featured_skills must list 1..3 distinct skill IDs")
+    if "default_prompts" in catalog:
+        raise MetadataError("marketplace.json: select featured_skills to generate default_prompts")
+    catalog["default_prompts"] = [skills[name]["default_prompt"] for name in featured]
+    for field in ("description", "short_description", "long_description", "chatgpt_description", "marketplace_description"):
+        text = catalog.get(field)
+        if not isinstance(text, str) or not text.strip():
+            raise MetadataError(f"marketplace.json: {field} must be a non-empty string")
+        catalog[field] = text.replace("$skill_count", str(len(skills)))
+    return catalog, skills
+
+
 def load_repository_metadata(root: Path) -> RepositoryMetadata:
     package = root / "packages" / "sent"
     plugin = _read_json(package / "plugin.json")
@@ -131,7 +180,7 @@ def load_repository_metadata(root: Path) -> RepositoryMetadata:
             raise MetadataError(f"{surface_path}: {name} confirmation_required must be boolean")
         if mutation == "read_only" and confirmation:
             raise MetadataError(f"{surface_path}: read-only tool {name} cannot require mutation confirmation")
-        if mutation != "read_only" and not confirmation and name != "numbers.lookup":
+        if mutation != "read_only" and not confirmation:
             raise MetadataError(f"{surface_path}: {name} must require confirmation under the independent safety policy")
         tools[name] = ToolMetadata(owner, mutation, confirmation)
 

@@ -69,7 +69,7 @@ Use Sent’s documented delivery lifecycle as the first-pass funnel: `QUEUED`, `
 
 ### 4. Check webhook health before diagnosing delivery
 
-A drop in dashboard activity or customer-side events can be a webhook ingestion problem, not a delivery problem. Confirm webhook existence, active status, event subscriptions, recent event history, and test delivery. Rotate secrets only when the user explicitly asks or when a credential compromise is suspected, because rotation immediately invalidates the old secret.
+A drop in dashboard activity or customer-side events can be a webhook ingestion problem, not a delivery problem. Confirm webhook existence, active status, event subscriptions, recent event history, and test delivery. Rotate secrets only when the user explicitly asks or when a credential compromise is suspected, because signing can switch immediately. Stop accepting any compromised secret at once.
 
 **Example.** If Sent status shows `DELIVERED` but the customer database shows “no delivery callbacks,” inspect `/v3/webhooks/{id}/events` and the customer’s endpoint logs. If Sent has events but the endpoint returned failures, the fix is webhook handling, not campaign routing.
 

@@ -1,5 +1,5 @@
 ---
-description: Design Sent Sender Profile architecture
+description: "$short_description"
 ---
 
 Invoke the `sender-profile-architect` skill with the user's request unchanged:

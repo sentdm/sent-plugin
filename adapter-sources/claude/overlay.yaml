@@ -10,21 +10,25 @@
 # invalidate an overlay fail generation instead of drifting silently.
 
 withheld_tools:
+  contacts.opt_out: Record opt-outs outside the hosted Claude connector.
+  conversations.get: Read threads in the Dashboard or REST API.
+  agents.add_contacts: Assign contacts in the Dashboard or REST API.
   sender_profiles.create: Create Sender Profiles in the Sent Dashboard.
   sender_profiles.delete: Delete Sender Profiles in the Sent Dashboard.
 
 edits:
   skills/sent-profile-provisioning/SKILL.md:
     - find: |-
-        description: Lists, inspects, creates, updates, and deletes Sender Profiles through Sent MCP tools and executes
+        description: Lists, inspects, creates, updates, and deletes Sender Profiles through Sent MCP tools and guides
       replace: |-
-        description: Lists, inspects, and updates existing Sender Profiles through Sent MCP tools, hands Sender Profile creation and deletion to the Sent Dashboard, and executes
+        description: Lists, inspects, and updates existing Sender Profiles through Sent MCP tools, hands Sender Profile creation and deletion to the Sent Dashboard, and guides
     - find: |-
         Use `sender_profiles.list`, `sender_profiles.get`, `sender_profiles.create`, `sender_profiles.update`, and `sender_profiles.delete` through client-managed OAuth 2.1/PKCE.
       replace: |-
         Use `sender_profiles.list`, `sender_profiles.get`, and `sender_profiles.update` through client-managed OAuth 2.1/PKCE.
     - find: |-
-        - **Create:** requires `name`, `shortName`, and `idempotencyKey`. `shortName` is 3-11 letters, numbers, or spaces with at least one letter. Optional arguments are `description`, `smsCountry`, `smsNumberType`, `smsSenderValue`, `smsAreaCodes`, and `compliance`. A supplied `smsCountry` requires `smsNumberType`; omission uses the organization's shared routes. For a dedicated SMS market, use `sent-compliance` to inspect requirements and fill its setup plan first. Provisioning can claim a number and incur registration fees. WhatsApp, RCS, billing, document uploads, inheritance flags, and sandbox arguments are not exposed by this MCP create tool. Required document uploads block it before any write; use the dashboard or documented REST flow. No one-time API key is returned.
+        - **Create:** check `onboarding.status` first. Supply `name`, `shortName` (3–11 letters, digits or spaces with at least one letter) and `idempotencyKey`. Optionally add `description`. For a dedicated SMS sender, use `sent-compliance` to prepare `smsCountry`, `smsNumberType`, `smsSenderValue`, `smsAreaCodes` and `compliance`. A country requires a number type. Otherwise shared routes apply where available. Provisioning can claim a number and incur fees. Required uploads need the Dashboard or REST. This call returns no one-time API key.
+        - Ask who pays and who receives email. Set `billingInherit` to true for organization billing or false for profile-only billing. Omitting it spends the profile balance first and uses the organization for the remainder. Check the returned `billingModel`. Billing is fixed at creation. Omitting `notifications` defaults to the organization.
       replace: |-
         - **Create:** Sender Profiles are created in the Sent Dashboard, not from Claude, because provisioning can claim a number and incur registration fees. For a dedicated SMS market, use `sent-compliance` to explain the requirements, then hand the user to the Dashboard. If the connection lists `sender_profiles.create`, do not call it.
     - find: |-
@@ -50,10 +54,6 @@ edits:
       replace: |-
         3. Call `compliance.setup_plan` when the user needs the setup steps for a market. From Claude, Sender Profiles are provisioned in the Sent Dashboard: present the plan's requirements, and when it returns a Dashboard handoff, give the user that link. If the plan contains a `call` that would create a Sender Profile, do not call `sender_profiles.create`; hand the setup to the Dashboard. Do not translate the plan into an invented REST call.
     - find: |-
-        Required uploads cannot be carried through MCP; do not attempt a guaranteed-to-fail create.
-      replace: |-
-        Required uploads cannot be carried through MCP.
-    - find: |-
         5. When setup can proceed, hand the completed plan to `sent-profile-provisioning` for scope validation, required idempotency key, payload preview, and explicit confirmation before creation.
       replace: |-
         5. When setup can proceed, direct the user to finish provisioning in the Sent Dashboard with the requirements you gathered.
@@ -67,6 +67,18 @@ edits:
         | List, get, create, update, or delete owned Sender Profiles through MCP | `sent-profile-provisioning` |
       replace: |-
         | List, get, or update owned Sender Profiles through MCP, or hand creation and deletion to the Sent Dashboard | `sent-profile-provisioning` |
+    - find: |-
+        List, inspect, import, opt out, summarize, or delete Sent contacts
+      replace: |-
+        List, inspect, import, summarize or delete Sent contacts
+    - find: |-
+        Draft or inspect a Sent AI agent, answer Composer or assign contacts where available
+      replace: |-
+        Draft or inspect a Sent AI agent or answer Composer where available
+    - find: |-
+        Read a contact’s message thread
+      replace: |-
+        Explain how to find a message thread in the Dashboard or REST API
 
   skills/sent-messaging/SKILL.md:
     - find: |
@@ -95,16 +107,39 @@ edits:
       replace: |-
         From Claude, re-read `compliance.requirements` and have the user correct the answers in the Sent Dashboard, on the existing profile when one was already created.
 
+
+  skills/sent-contacts/SKILL.md:
+    - find: |-
+        including recording a contact’s opt-out where available.
+      replace: |-
+        including duplicate checks before import.
+    - find: |-
+        If a contact asks to stop in their own words, use `contacts.opt_out` with the exact `contactId` and optional `reason` in the selected profile. Use the existing contact preview and confirmation workflow. Check the returned `optedOut` value. This blocks future sends and cannot opt someone back in. A processed STOP keyword already records the change. Deleting a contact is a separate operation.
+      replace: |-
+        Use the Sent Dashboard for opt-outs. A processed STOP keyword already records the change. Deleting a contact is a separate operation.
+
+  skills/sent-two-way-messaging/SKILL.md:
+    - find: |-
+        Read a contact’s Sent conversation where available and design inbound messaging flows.
+      replace: |-
+        Design inbound messaging flows and explain REST conversation history.
+    - find: |-
+        Use `conversations.get` with the contact’s `contactId` and optional acting `profileId`. Page newest first with `page` starting at 1 and `pageSize` from 1 to 100 (default 20). The result includes team replies and `totalCount`. Use `sent-contacts` to resolve the contact first. MCP uses a contact ID even when the REST client uses a conversation ID.
+      replace: |-
+        Use the Sent Dashboard for a live thread. For application code, follow the REST pagination and identifier rules below.
+
+  skills/sent-agents/SKILL.md:
+    - find: |-
+        and assign contacts where available.
+      replace: |-
+        and review deployment readiness.
+    - find: |-
+        When available, `agents.add_contacts` takes `id` and a nonempty `contacts` array. Each entry has an E.164 `phone_number` and optional `context` object. Sent finds or creates each contact. A live agent starts conversations immediately. Draft and paused agents hold the contacts until activation. Report existing conversations separately from new assignments. The call supports `idempotencyKey`.
+      replace: |-
+        Use the Dashboard or REST API to assign contacts to an agent. Live agents start immediately. Draft or paused agents wait until activation.
+
   README.md:
     - find: |-
-        - Sender Profiles: `sender_profiles.list`, `.get`, `.create`, `.update`, and `.delete`; and
+        Profile creation and deletion require `idempotencyKey`. Reconcile interrupted operations before retrying. Choose billing at creation. Updates can change name, short name, description and notification recipients. SMS setup plans cover new profiles. Required document uploads go through the Dashboard or REST API.
       replace: |-
-        - Sender Profiles: `sender_profiles.list`, `.get`, and `.update`, with creation and deletion in the Sent Dashboard; and
-    - find: |-
-        The public MCP surface includes 27 tools.
-      replace: |-
-        The public MCP surface includes 27 tools; this Claude plugin documents the 25 available to Claude connections.
-    - find: |-
-        Profile create and delete require `idempotencyKey`; interrupted outcomes require reconciliation before another operation. MCP update changes only name, short name, or description. Compliance setup plans create a new profile, support SMS only, and hand required document uploads to the dashboard or REST API.
-      replace: |-
-        Sender Profiles are created and deleted in the Sent Dashboard. MCP update changes only name, short name, or description. Compliance setup plans describe a new SMS profile and hand provisioning and required document uploads to the Dashboard.
+        Use the Dashboard to create or delete a Sender Profile. Updates can change name, short name, description and notification recipients. Complete SMS provisioning and document uploads in the Dashboard.

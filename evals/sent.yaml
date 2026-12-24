@@ -27,3 +27,9 @@ cases:
   - query: Send this reviewed bug report to Sent.
     expect: no_trigger
     rationale: One clear operation routes directly to sent-feedback.
+  - query: "Help me finish setting up Sent, add a card and create an AI agent for my first campaign."
+    expect: trigger
+    rationale: Route onboarding and the conditional agent workflow separately.
+  - query: "What can I do with my Sent connection?"
+    expect: trigger
+    rationale: Consult the tools listed for this client and account.

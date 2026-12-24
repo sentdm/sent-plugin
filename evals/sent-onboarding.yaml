@@ -1,0 +1,23 @@
+skill: sent-onboarding
+cases:
+  - query: "Prefill our business verification form from example.com."
+    expect: trigger
+    rationale: Use the public business lookup to prepare the form.
+  - query: "Sent asked for a corrected legal address. Resubmit our KYC details."
+    expect: trigger
+    rationale: Business corrections belong to organization onboarding.
+  - query: "I need a link to add a new payment card to Sent."
+    expect: trigger
+    rationale: The payment step returns the hosted card form.
+  - query: "Turn off automatic recharge for my organization."
+    expect: trigger
+    rationale: The organization can change its recharge choice.
+  - query: "Just check our balance and tell me whether we can send."
+    expect: no_trigger
+    rationale: A read-only preflight belongs to sent-account-readiness.
+  - query: "Help me register my US 10DLC campaign with carriers."
+    expect: no_trigger
+    rationale: A carrier campaign is separate from organization onboarding.
+  - query: "Why is my account blocked, and can we finish the missing business step?"
+    expect: ambiguous
+    rationale: Check readiness first and route business submission here.

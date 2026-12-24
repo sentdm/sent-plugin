@@ -17,7 +17,14 @@ from urllib.parse import urlparse
 import yaml
 from jsonschema import Draft202012Validator
 
-from repository_metadata import CLAUDE_OVERLAY, MetadataError, load_claude_overlay, load_repository_metadata, openai_interface
+from repository_metadata import (
+    CLAUDE_COMMAND_SKILLS,
+    MetadataError,
+    load_claude_overlay,
+    load_listing,
+    load_repository_metadata,
+    openai_interface,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +32,6 @@ PACKAGE = ROOT / "packages" / "sent"
 SKILLS = PACKAGE / "skills"
 ROOT_SKILLS = ROOT / "skills"
 EVALS = ROOT / "evals"
-ADAPTER_README = ROOT / "adapter-sources" / "shared" / "README.md"
 CLAUDE_ADAPTER = ROOT / "claude-plugins" / "sent"
 MARKETPLACE_CONTENT = ROOT / "adapter-sources" / "shared" / "marketplace.json"
 SCHEMAS = ROOT / "schemas" / "agent-plugins" / "1.0.0"
@@ -47,7 +53,8 @@ EXPECTED_PACKAGE_ENTRIES = {
 README_CATALOGS = (
     ROOT / "README.md",
     PACKAGE / "README.md",
-    ADAPTER_README,
+    ROOT / "plugins" / "sent" / "README.md",
+    CLAUDE_ADAPTER / "README.md",
 )
 SKILLS_INSTALL_COMMAND = "npx skills add https://github.com/sentdm/sent-plugin --skill sent"
 try:
@@ -122,16 +129,6 @@ CAMPAIGN_REQUEST_FENCE = re.compile(
     r"<!-- sent-campaign-request -->\s*```json\s*\n(.*?)```",
     re.DOTALL,
 )
-CLAUDE_COMMAND_SKILLS = {
-    "mdr-analyze": "messaging-performance-analyzer",
-    "rcs-onboard": "rcs-agent-onboarding",
-    "sender-plan": "sender-profile-architect",
-    "sent": "sent",
-    "sms-register": "sms-10dlc-registration",
-    "template-ui": "template-builder-ui",
-    "waba-auth": "waba-embedded-signup",
-    "waba-template": "waba-template-author",
-}
 
 
 class Validation:
@@ -208,16 +205,6 @@ def validate_manifests(validation: Validation) -> None:
     for field in ("homepage", "repository"):
         value = plugin.get(field, "")
         validation.check(urlparse(value).scheme == "https", f"plugin {field} must use HTTPS")
-    if MARKETPLACE_CONTENT.is_file():
-        marketplace = load_json(MARKETPLACE_CONTENT)
-        validation.check(
-            plugin.get("extensions", {}).get("com.openai", {}).get("interface") == openai_interface(marketplace),
-            "portable OpenAI interface must match canonical marketplace metadata",
-        )
-        validation.check(
-            plugin.get("homepage") == marketplace.get("website_url"),
-            "portable plugin homepage must match canonical marketplace website_url",
-        )
     author_url = plugin.get("author", {}).get("url", "")
     validation.check(urlparse(author_url).scheme == "https", "plugin author.url must use HTTPS")
     validation.check(urlparse(MCP_URL).scheme == "https", "MCP URL must use HTTPS")
@@ -392,7 +379,7 @@ def validate_documentation_sources(validation: Validation) -> None:
                 if not isinstance(check, dict):
                     continue
                 validation.check(
-                    check.get("extractor") in {"contains", "regex_int", "regex_string"},
+                    check.get("extractor") in {"contains", "regex_int", "regex_string", "regex_set"},
                     f"documentation source {identifier} check {check_index} has invalid extractor",
                 )
                 validation.check(
@@ -468,8 +455,8 @@ def validate_skill_ui_metadata(validation: Validation) -> None:
             f"{name}: display_name must be non-empty",
         )
         validation.check(
-            isinstance(description, str) and bool(description.strip()),
-            f"{name}: short_description must be non-empty",
+            isinstance(description, str) and 25 <= len(description.strip()) <= 64,
+            f"{name}: short_description must be 25..64 characters",
         )
         if isinstance(display_name, str) and display_name.strip():
             normalized = display_name.strip().casefold()
@@ -496,12 +483,26 @@ def validate_skill_ui_metadata(validation: Validation) -> None:
 
 
 def validate_marketplace_content(validation: Validation) -> None:
-    validation.check(MARKETPLACE_CONTENT.is_file(), "missing canonical marketplace content source")
-    if not MARKETPLACE_CONTENT.is_file():
+    try:
+        catalog, skills = load_listing(ROOT)
+    except MetadataError as exc:
+        validation.errors.append(str(exc))
         return
-    catalog = load_json(MARKETPLACE_CONTENT)
+    validation.check(set(skills) == EXPECTED_SKILLS, "skills.json must cover exactly the package skills")
+    plugin = load_json(PACKAGE / "plugin.json")
+    validation.check(
+        plugin.get("extensions", {}).get("com.openai", {}).get("interface") == openai_interface(catalog),
+        "portable OpenAI interface must match canonical marketplace metadata",
+    )
+    validation.check(
+        plugin.get("homepage") == catalog.get("website_url"),
+        "portable plugin homepage must match canonical marketplace website_url",
+    )
     required = {
         "display_name",
+        "description",
+        "keywords",
+        "chatgpt_description",
         "short_description",
         "long_description",
         "developer_name",
@@ -548,9 +549,9 @@ def validate_marketplace_content(validation: Validation) -> None:
 
 
 def validate_public_content(validation: Validation) -> None:
-    scan_roots = (PACKAGE, EVALS, ROOT / "adapter-sources" / "claude" / "commands")
+    scan_roots = (PACKAGE, EVALS, ROOT / "adapter-sources")
     text_suffixes = {".md", ".yaml", ".yml", ".json", ".py", ".txt", ".csv"}
-    candidates = [*PUBLIC_ROOT_FILES, ROOT / CLAUDE_OVERLAY]
+    candidates = list(PUBLIC_ROOT_FILES)
     candidates.extend(ROOT.glob("docs/*.md"))
     for scan_root in scan_roots:
         candidates.extend(scan_root.rglob("*"))
@@ -737,10 +738,8 @@ def validate_documentation(validation: Validation) -> None:
                 target in content,
                 f"{path.relative_to(ROOT)}: skill catalog does not link {target}",
             )
-        validation.check(
-            SKILLS_INSTALL_COMMAND in content,
-            f"{path.relative_to(ROOT)}: missing canonical Skills CLI install command",
-        )
+        install = "/plugin install sent@sent" if path == CLAUDE_ADAPTER / "README.md" else SKILLS_INSTALL_COMMAND
+        validation.check(install in content, f"{path.relative_to(ROOT)}: missing install command {install}")
         validation.check(
             "https://docs.sent.dm/llms.txt" in content,
             f"{path.relative_to(ROOT)}: missing machine-readable Sent documentation index",
@@ -815,6 +814,8 @@ def validate_contract_manifest(validation: Validation) -> None:
     expected_paths = {
         "/v3/templates",
         "/v3/templates/{id}",
+        "/v3/sender-profiles",
+        "/v3/sender-profiles/{id}",
         "/v3/profiles",
         "/v3/profiles/{profileId}",
         "/v3/profiles/{profileId}/complete",
@@ -840,7 +841,11 @@ def validate_contract_manifest(validation: Validation) -> None:
 
     template = manifest.get("template_create", {})
     validation.check(template.get("required_fields") == ["definition"], "template create must require definition")
-    validation.check(template.get("body_max_length") == 1024, "template body limit must be 1,024")
+    validation.check(
+        template.get("body_max_lengths") == {"multiChannel": 1024, "sms": 1024, "whatsapp": 1024,
+                                              "rcs": 3072, "mms": 1600},
+        "template body limits must match each channel",
+    )
     validation.check(
         set(template.get("button_types", []))
         == {"QUICK_REPLY", "URL", "VOICE_CALL", "PHONE_NUMBER", "COPY_CODE"},
@@ -848,14 +853,15 @@ def validate_contract_manifest(validation: Validation) -> None:
     )
     validation.check(template.get("button_limits", {}).get("total") == 10, "template button total must be 10")
     validation.check(
-        template.get("resource_statuses") == ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAUSED"],
+        template.get("resource_statuses") == ["DRAFT", "PENDING", "APPROVED", "REJECTED", "PAUSED", "DISABLED", "REVOKED"],
         "template resource statuses drifted",
     )
     webhook = manifest.get("template_webhook", {})
     validation.check(webhook.get("field") == "templates", "template webhook field must be templates")
     validation.check(
-        set(webhook.get("forbidden_envelope_fields", [])) == {"sub_type", "event"},
-        "template webhook must forbid sub_type and event",
+        webhook.get("forbidden_envelope_fields") == ["sub_type"]
+        and webhook.get("events_by_status", {}).get("APPROVED") == "templates.approved",
+        "template webhook must forbid sub_type and map published event names",
     )
 
     auth = manifest.get("authentication", {})
@@ -905,7 +911,13 @@ def validate_contract_content(validation: Validation) -> None:
                 continue
             if isinstance(value, dict) and value.get("field") == "templates":
                 validation.check("sub_type" not in value, f"{path.relative_to(ROOT)}: template webhook example uses sub_type")
-                validation.check("event" not in value, f"{path.relative_to(ROOT)}: template webhook example uses event")
+                status = value.get("payload", {}).get("status")
+                mapping = manifest.get("template_webhook", {}).get("events_by_status", {})
+                validation.check(
+                    isinstance(status, str) and bool(status)
+                    and (value.get("event") == mapping[status] if status in mapping else "event" not in value),
+                    f"{path.relative_to(ROOT)}: template webhook event does not match payload.status",
+                )
             if path.parts[-3:-1] == ("waba-embedded-signup", "references") and isinstance(value, dict):
                 validation.check("sub_type" not in value, f"{path.relative_to(ROOT)}: WABA callback example uses sub_type")
         template_count += len(TEMPLATE_REQUEST_FENCE.findall(text))
@@ -945,8 +957,8 @@ def validate_claude_command_sources(validation: Validation) -> None:
             validation.errors.append(f"{path.relative_to(ROOT)}: invalid command frontmatter: {exc}")
             continue
         validation.check(
-            isinstance(metadata, dict) and set(metadata) == {"description"},
-            f"{path.relative_to(ROOT)}: command frontmatter must contain only description",
+            metadata == {"description": "$short_description"},
+            f"{path.relative_to(ROOT)}: command must use the shared short description",
         )
         expected_body = (
             f"Invoke the `{expected_skill}` skill with the user's request unchanged:\n\n"

@@ -32,11 +32,15 @@ def resolve(document: dict[str, Any], value: dict[str, Any]) -> dict[str, Any]:
         for part in value["$ref"].removeprefix("#/").split("/"):
             target = target[part]
         return resolve(document, target)
-    merged: dict[str, Any] = {key: item for key, item in value.items() if key != "allOf"}
+    merged: dict[str, Any] = {key: item for key, item in value.items() if key not in {"allOf", "properties"}}
     for member in value.get("allOf", []):
         child = resolve(document, member)
         merged.setdefault("properties", {}).update(child.get("properties", {}))
         merged["required"] = sorted(set(merged.get("required", [])) | set(child.get("required", [])))
+    # Preserve explicit per-channel restrictions over inherited defaults.
+    # Never mutate the source document when flattening a referenced schema.
+    if "properties" in value:
+        merged.setdefault("properties", {}).update(value["properties"])
     return merged
 
 
@@ -116,7 +120,7 @@ def evaluate_openapi(
     for retired in manifest["retired_guidance_paths"]:
         facts.append(_fact(source, f"openapi.retired_path.{retired}.present", False, retired in live_paths))
 
-    template = schema(document, "SentDmServicesEndpointsCustomerAPIv3RequestsCreateTemplateRequest")
+    template = schema(document, "SentDmServicesEndpointsCustomerAPIv3TemplatesRequestsCreateTemplateRequest")
     facts.append(
         _fact(
             source,
@@ -133,20 +137,19 @@ def evaluate_openapi(
             sorted(template.get("required", [])) if template else None,
         )
     )
-    body_content = schema(document, "SentDmServicesCommonEntitiesTemplateBodyContent")
-    body_maximum = (
-        body_content.get("properties", {}).get("template", {}).get("maxLength")
-        if body_content
-        else None
-    )
-    facts.append(
-        _fact(
-            source,
-            "template.body_max_length",
-            manifest["template_create"]["body_max_length"],
-            body_maximum,
-        )
-    )
+    # The shared content type has a ceiling. Individual bodies narrow it in
+    # their own properties alongside allOf. MMS references a separate type.
+    limits = manifest["template_create"]["body_max_lengths"]
+    common = schema(document, "SentDmServicesCommonEntitiesTemplateBodyContent") or {}
+    ceiling = common.get("properties", {}).get("template", {}).get("maxLength")
+    facts.append(_fact(source, "template.body_schema_ceiling", max(limits.values()), ceiling))
+    body = schema(document, "SentDmServicesCommonEntitiesTemplateBody") or {}
+    channels = body.get("properties", {})
+    facts.append(_fact(source, "template.body_fields", sorted(limits), sorted(channels)))
+    for channel, expected in limits.items():
+        content = resolve(document, channels.get(channel, {}))
+        observed = content.get("properties", {}).get("template", {}).get("maxLength")
+        facts.append(_fact(source, f"template.body_max_length.{channel}", expected, observed))
     button = schema(document, "SentDmServicesCommonEntitiesTemplateButton")
     description = button.get("properties", {}).get("type", {}).get("description", "") if button else ""
     observed_buttons = sorted(
@@ -166,22 +169,22 @@ def evaluate_openapi(
     schema_facts = (
         (
             "profile.create_required_fields",
-            "SentDmServicesEndpointsCustomerAPIv3RequestsCreateProfileRequest",
+            "SentDmServicesEndpointsCustomerAPIv3ProfilesRequestsCreateProfileRequest",
             manifest["profile"]["create_required_fields"],
         ),
         (
             "profile.waba_required_fields",
-            "SentDmServicesEndpointsCustomerAPIv3RequestsWhatsappBusinessAccountCredentials",
+            "SentDmServicesEndpointsCustomerAPIv3ProfilesRequestsWhatsappBusinessAccountCredentials",
             manifest["profile"]["waba_required_fields"],
         ),
         (
             "profile.complete_required_fields",
-            "SentDmServicesEndpointsCustomerAPIv3RequestsProfilesCompleteProfileRequest",
+            "SentDmServicesEndpointsCustomerAPIv3ProfilesRequestsCompleteProfileRequest",
             manifest["profile"]["complete_required_fields"],
         ),
         (
             "campaign.required_fields",
-            "SentDmServicesEndpointsCustomerAPIv3RequestsCampaignsCampaignData",
+            "SentDmServicesEndpointsCustomerAPIv3BrandsCampaignsRequestsCampaignData",
             manifest["campaign"]["required_fields"],
         ),
     )
@@ -201,7 +204,7 @@ def evaluate_openapi(
         )
     )
     campaign_use_case = schema(
-        document, "SentDmServicesEndpointsCustomerAPIv3RequestsCampaignsCampaignUseCaseData"
+        document, "SentDmServicesEndpointsCustomerAPIv3BrandsCampaignsRequestsCampaignUseCaseData"
     )
     samples = campaign_use_case.get("properties", {}).get("sampleMessages", {}) if campaign_use_case else {}
     facts.append(
@@ -229,6 +232,13 @@ def evaluate_document(text: str, source: dict[str, Any]) -> dict[str, Any]:
         pattern = check.get("pattern")
         if extractor == "contains" and isinstance(pattern, str):
             facts.append(_fact(source, fact_name, expected, pattern in text))
+            continue
+        if extractor == "regex_set" and isinstance(pattern, str):
+            values = sorted(set(re.findall(pattern, text)))
+            if not values:
+                facts.append(_fact(source, fact_name, expected, None, "malformed", "no entries matched"))
+            else:
+                facts.append(_fact(source, fact_name, expected, values))
             continue
         if extractor in {"regex_int", "regex_string"} and isinstance(pattern, str):
             match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)

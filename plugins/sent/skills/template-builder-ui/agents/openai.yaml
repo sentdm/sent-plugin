@@ -1,4 +1,4 @@
 interface:
   display_name: "Sent Template Builder UI"
-  short_description: "Audit cross-channel template builder UX"
-  default_prompt: "Use $template-builder-ui to audit this template builder flow and payload mapping."
+  short_description: "Design an editor for SMS, WhatsApp and RCS templates"
+  default_prompt: "Use $template-builder-ui to review how my editor previews variables and displays approval status."

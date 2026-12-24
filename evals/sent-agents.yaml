@@ -1,0 +1,32 @@
+skill: sent-agents
+cases:
+  - query: "Draft a Sent AI agent to handle appointment rescheduling."
+    expect: trigger
+    rationale: Create a draft from a goal when the account offers Agents.
+  - query: "Check what is blocking deployment of my Sent agent."
+    expect: trigger
+    rationale: Agent readiness reports draft and account issues.
+  - query: "Tell Composer to change my agent's greeting."
+    expect: trigger
+    rationale: A plain language revision changes the draft.
+  - query: "Give these contacts to my live Sent agent."
+    expect: trigger
+    rationale: Assign contacts only where the connection offers that operation.
+  - query: "Get our RCS agent approved by carriers."
+    expect: no_trigger
+    rationale: RCS registration belongs to rcs-agent-onboarding.
+  - query: "Import this list into my Sent address book."
+    expect: no_trigger
+    rationale: Contact import alone belongs to sent-contacts.
+  - query: "Find our active numbers and draft a support agent for one of them."
+    expect: ambiguous
+    rationale: Check number inventory with sent-analytics before drafting the agent.
+  - query: "Build an AI receptionist that answers calls, transfers urgent callers and follows up by SMS."
+    expect: trigger
+    rationale: One voice and messaging agent draft covers the whole conversation.
+  - query: "Change my Sent voice agent’s greeting and ask it to confirm appointments on outbound calls."
+    expect: trigger
+    rationale: Composer can revise how an agent handles phone calls.
+  - query: "Which of my Sent numbers support both phone calls and SMS replies?"
+    expect: no_trigger
+    rationale: Number inventory belongs to sent-analytics.

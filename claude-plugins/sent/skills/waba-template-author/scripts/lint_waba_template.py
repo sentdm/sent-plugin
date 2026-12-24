@@ -17,11 +17,15 @@ import json
 import re
 import sys
 from collections import Counter
+from ipaddress import ip_address
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 
 TOP_LEVEL_FIELDS = {
+    "name",
+    "auto_create_for_sp",
     "category",
     "language",
     "definition",
@@ -29,9 +33,9 @@ TOP_LEVEL_FIELDS = {
     "submit_for_review",
     "sandbox",
 }
-CREATE_UNSUPPORTED_FIELDS = {"name", "channels", "body", "header", "buttons", "components"}
+CREATE_UNSUPPORTED_FIELDS = {"channels", "body", "header", "buttons", "components"}
 VALID_CATEGORIES = {"UTILITY", "MARKETING", "AUTHENTICATION"}
-VALID_BODY_CHANNELS = {"multiChannel", "sms", "whatsapp", "rcs"}
+BODY_LIMITS = {"multiChannel": 1024, "sms": 1024, "whatsapp": 1024, "rcs": 3072, "mms": 1600}
 VALID_BUTTON_TYPES = {"QUICK_REPLY", "URL", "VOICE_CALL", "PHONE_NUMBER", "COPY_CODE"}
 BUTTON_LIMITS = {
     "QUICK_REPLY": 10,
@@ -112,17 +116,65 @@ def _check_variable(
     return variable_id
 
 
-def _check_content(content: Any, field: str, result: LintResult) -> None:
+def _length(text: str) -> int:
+    return len(text.encode("utf-16-le", errors="surrogatepass")) // 2
+
+
+def _check_mms(content: dict, field: str, result: LintResult) -> None:
+    subject = content.get("subject")
+    if subject is not None and (not isinstance(subject, str) or _length(subject) > 80):
+        result.error(f"{field}.subject", "must be a string of at most 80 characters")
+    media = content.get("media")
+    if media is None:
+        return
+    if not isinstance(media, list) or len(media) > 1:
+        result.error(f"{field}.media", "expected an array with at most one attachment")
+        return
+    for item in media:
+        if not isinstance(item, dict):
+            result.error(f"{field}.media", "expected a media object")
+            continue
+        _reject_unknown_fields(item, {"url", "mediaType"}, f"{field}.media[0]", result)
+        if item.get("mediaType") not in (None, "image", "video", "document", "contact"):
+            result.error(f"{field}.media[0].mediaType", "unsupported MMS media type")
+        url = item.get("url")
+        try:
+            parsed = urlsplit(url if isinstance(url, str) else "")
+            valid = (parsed.scheme == "https" and parsed.hostname and parsed.username is None
+                     and "{{" not in url and not any(c.isspace() for c in url))
+            if valid:
+                try:
+                    ip_address(parsed.hostname)
+                except ValueError:
+                    pass
+                else:
+                    valid = False
+        except ValueError:
+            valid = False
+        if not valid:
+            result.error(f"{field}.media[0].url", "expected a fixed public HTTPS URL on a hostname")
+
+
+def _check_content(content: Any, field: str, result: LintResult, channel: str | None = None) -> None:
     if not isinstance(content, dict):
         result.error(field, "must be an object")
         return
-    _reject_unknown_fields(content, {"type", "template", "variables"}, field, result)
+    allowed = {"type", "template", "variables"}
+    if channel == "mms":
+        allowed.update({"subject", "media"})
+        _check_mms(content, field, result)
+    _reject_unknown_fields(content, allowed, field, result)
     template = content.get("template")
-    if not _nonempty(template):
+    media_only = channel == "mms" and content.get("media") and template in (None, "")
+    if media_only:
+        template = ""
+    elif not _nonempty(template):
         result.error(f"{field}.template", "must be a non-empty string")
         return
-    if len(template) > 1024:
-        result.error(f"{field}.template", f"body exceeds the 1,024-character limit ({len(template)})")
+    if channel and _length(template) > BODY_LIMITS[channel]:
+        result.error(f"{field}.template", f"body exceeds the {BODY_LIMITS[channel]:,}-character limit ({_length(template)})")
+    if channel == "mms" and isinstance(content.get("subject"), str):
+        template += "\n" + content["subject"]
 
     placeholders = [(int(match.group(1)), match.group(2)) for match in PLACEHOLDER_RE.finditer(template)]
     malformed = [match.group(0) for match in ANY_PLACEHOLDER_RE.finditer(template) if not PLACEHOLDER_RE.fullmatch(match.group(0))]
@@ -140,7 +192,7 @@ def _check_content(content: Any, field: str, result: LintResult) -> None:
         return
 
     expected = {variable_id: kind for variable_id, kind in placeholders}
-    if len(expected) != len({variable_id for variable_id, _ in placeholders}):
+    if len(expected) != len(set(placeholders)):
         result.error(f"{field}.template", "one placeholder id cannot be reused with different types")
     actual_ids: list[int] = []
     for index, variable in enumerate(variables):
@@ -175,7 +227,7 @@ def _check_header_or_footer(value: Any, field: str, limit: int, result: LintResu
     if not isinstance(template, str):
         result.error(f"{field}.template", "must be a string")
         return
-    if len(template) > limit:
+    if _length(template) > limit:
         result.error(f"{field}.template", f"exceeds the {limit}-character limit")
     if field.endswith("footer") and (ANY_PLACEHOLDER_RE.search(template) or value.get("variables")):
         result.error(field, "footer variables are not supported")
@@ -228,16 +280,27 @@ def _check_definition(payload: dict[str, Any], result: LintResult) -> None:
         "definition",
         result,
     )
+    category = payload.get("category")
     body = definition.get("body")
     if not isinstance(body, dict):
         result.error("definition.body", "required and must be an object")
     else:
-        _reject_unknown_fields(body, VALID_BODY_CHANNELS, "definition.body", result)
-        if body.get("multiChannel") is None:
-            result.error("definition.body.multiChannel", "is required as the channel-neutral body")
+        _reject_unknown_fields(body, set(BODY_LIMITS), "definition.body", result)
+        base = {key for key in ("multiChannel", "sms", "whatsapp") if body.get(key) is not None}
+        if base not in ({"multiChannel"}, {"sms", "whatsapp"}):
+            result.error("definition.body", "use multiChannel alone or both sms and whatsapp")
         for channel, content in body.items():
-            if channel in VALID_BODY_CHANNELS and content is not None:
-                _check_content(content, f"definition.body.{channel}", result)
+            if channel in BODY_LIMITS and content is not None:
+                field = f"definition.body.{channel}"
+                _check_content(content, field, result, channel)
+                text = content.get("template") if isinstance(content, dict) else None
+                if category == "UTILITY" and isinstance(text, str):
+                    for phrase in PROMO_FAIL_PHRASES:
+                        if phrase in text.lower():
+                            result.error(f"{field}.template", f"UTILITY body contains promotional phrase {phrase!r}")
+                    for phrase in PROMO_WARN_PHRASES:
+                        if phrase in text.lower():
+                            result.warn(f"{field}.template", f"Meta may reclassify promotional phrase {phrase!r} as MARKETING")
 
     _check_header_or_footer(definition.get("header"), "definition.header", 60, result)
     _check_header_or_footer(definition.get("footer"), "definition.footer", 60, result)
@@ -256,7 +319,6 @@ def _check_definition(payload: dict[str, Any], result: LintResult) -> None:
             result.error("definition.buttons", f"{button_type} allows at most {limit}, got {counts[button_type]}")
 
     authentication = definition.get("authenticationConfig")
-    category = payload.get("category")
     if authentication is not None:
         if category != "AUTHENTICATION":
             result.error("definition.authenticationConfig", "is only valid for AUTHENTICATION templates")
@@ -297,27 +359,23 @@ def lint_template(payload: Any) -> LintResult:
     for field in sorted(CREATE_UNSUPPORTED_FIELDS & set(payload)):
         result.error(field, "unsupported top-level create field")
     _reject_unknown_fields(payload, TOP_LEVEL_FIELDS, "", result)
+    name = payload.get("name")
+    if name is not None:
+        if not isinstance(name, str) or _length(name.strip()) > 255:
+            result.error("name", "must be a string of at most 255 characters after trimming")
+        elif name.strip().casefold().startswith("sent_"):
+            result.error("name", "the sent_ prefix is reserved")
     category = payload.get("category")
-    if category is not None and category not in VALID_CATEGORIES:
+    if category is not None and (not isinstance(category, str) or category not in VALID_CATEGORIES):
         result.error("category", f"must be one of {sorted(VALID_CATEGORIES)} or null")
     language = payload.get("language")
     if language is not None and (not isinstance(language, str) or not LANGUAGE_RE.fullmatch(language)):
         result.error("language", "must look like en or en_US")
-    for field in ("submit_for_review", "sandbox"):
+    for field in ("auto_create_for_sp", "submit_for_review", "sandbox"):
         if field in payload and not isinstance(payload[field], bool):
             result.error(field, "must be boolean")
     _check_definition(payload, result)
 
-    if category == "UTILITY":
-        body = payload.get("definition", {}).get("body", {}).get("multiChannel", {})
-        text = body.get("template", "") if isinstance(body, dict) else ""
-        lowered = text.lower()
-        for phrase in PROMO_FAIL_PHRASES:
-            if phrase in lowered:
-                result.error("definition.body.multiChannel.template", f"UTILITY body contains promotional phrase {phrase!r}")
-        for phrase in PROMO_WARN_PHRASES:
-            if phrase in lowered:
-                result.warn("definition.body.multiChannel.template", f"Meta may reclassify promotional phrase {phrase!r} as MARKETING")
     return result
 
 

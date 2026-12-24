@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent Profile Architect"
-  short_description: "Design safe Sender Profile boundaries"
-  default_prompt: "Use $sender-profile-architect to design Sender Profile boundaries for this messaging system."
+  display_name: "Sent Multi-Tenant Messaging"
+  short_description: "Plan Sender Profiles for separate brands and customers"
+  default_prompt: "Use $sender-profile-architect to plan how each tenant can use its own numbers and WhatsApp account."

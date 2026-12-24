@@ -1,6 +1,6 @@
 ---
 name: rcs-agent-onboarding
-description: Guides current Sent RCS and RBM onboarding, launch evidence, carrier approval, text and suggestion-chip templates, Sender Profile readiness, and safe routing. Use for RCS launch, fallback, pinned-channel tests, or broadcast prevention.
+description: Prepare an RCS Business Messaging (RBM) agent for carrier approval and launch with Sent. Use for brand verification, launch evidence, Sender Profile readiness, suggestion chips, pinned-channel tests and SMS fallback. Use sent-agents for an AI voice or messaging agent.
 ---
 
 # RCS Agent Onboarding

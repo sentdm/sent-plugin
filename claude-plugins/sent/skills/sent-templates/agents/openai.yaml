@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent Templates"
-  short_description: "Find, inspect, and delete Sent templates"
-  default_prompt: "Use $sent-templates to find and inspect a Sent template."
+  display_name: "Sent Message Templates"
+  short_description: "Create SMS, WhatsApp and RCS templates and check approval"
+  default_prompt: "Use $sent-templates to find my approved WhatsApp order confirmation and list its variables."

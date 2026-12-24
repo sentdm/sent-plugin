@@ -1,23 +1,29 @@
 ---
 name: waba-embedded-signup
-description: Guides WhatsApp Business Account onboarding through Sent, separating dashboard Embedded Signup, organization WABA inheritance, and direct child-profile credentials. Use for WABA connection, Meta signup, profile creation, access-token handling, phone number mapping, completion callbacks, or WhatsApp onboarding failures.
+description: Connect a WhatsApp Business Account (WABA) to Sent with Meta Embedded Signup. Use to get a signup link for an organization or Sender Profile. Map a phone number, check WABA inheritance, handle direct profile credentials or fix onboarding errors.
 ---
 
 # WABA Onboarding and Embedded Signup
 
-Keep three integration paths distinct. Calling all of them “Embedded Signup” creates wrong API designs and unsafe credential handling.
+## Get a hosted signup link
+
+Use `channels.whatsapp.signup_link` through the authorized MCP connection. For an organization grant, omit `profileId` for the organization or set it to the owned profile to connect. A profile grant acts on itself.
+
+Preview the target and apply the existing explicit confirmation immediately before issuing the link. A retry needs new confirmation. Return `url` and `expiresAt`. The business owner opens the link and finishes in Meta. Completing signup can replace the current WhatsApp connection. An issued link alone does not prove completion.
+
+After signup, inspect `channels.whatsapp` with `sender_profiles.get` for an owned profile or check the organization in the Dashboard. If signup is unavailable, explain the returned reason and the Dashboard path.
 
 ## The three paths
 
 | Path | Where it starts | Profile behavior |
 | --- | --- | --- |
-| Organization Embedded Signup | Sent dashboard | Connects the organization's WABA through the hosted Meta flow. There is no public Sent endpoint that starts this flow. |
+| Hosted Embedded Signup | Sent Dashboard or signup link | Connects the selected organization or profile in Meta. |
 | Organization WABA inheritance | `POST /v3/profiles` | Omit `whatsapp_business_account`; the child inherits the organization's connected WABA. |
 | Dedicated child-profile WABA | `POST /v3/profiles` | Supply `whatsapp_business_account.waba_id` and `.access_token`; `phone_number_id` is optional. |
 
 If credentials are omitted and the organization has no connected WABA, profile creation returns `422`. Direct WABA credentials are a profile-creation feature, not a public “Embedded Signup endpoint.”
 
-## Authentication
+## REST authentication
 
 Use either:
 
@@ -28,12 +34,12 @@ Only organization keys may use `x-profile-id`; profile keys receive `403`. `x-se
 
 ## Path A: organization Embedded Signup
 
-1. An authorized organization administrator opens the Sent dashboard WhatsApp connection flow.
+1. An authorized organization administrator opens the Sent Dashboard WhatsApp flow or the organization signup link.
 2. The hosted Meta Embedded Signup UI collects the Meta authorization and WABA/number choices.
 3. Confirm the organization shows a connected WABA before creating inheriting children.
 4. Record non-secret identifiers and audit who completed the action.
 
-Do not invent a `POST /embedded-signup` or token-exchange endpoint in Sent's public API. If building your own Meta Tech Provider integration outside the Sent dashboard, follow Meta's current documentation and keep that system separate from the Sent API contract.
+Applications can request the hosted link with `POST /v3/channels/whatsapp/embedded-signup`. A custom Meta integration handles its own token exchange.
 
 Meta's browser `postMessage` events use an `event` field and nested data/session information. Do not rewrite them as Sent webhook `sub_type` envelopes.
 
@@ -72,7 +78,9 @@ Use this only after the organization WABA is connected. Inheritance means the te
 
 The token needs the applicable WhatsApp Business messaging and management permissions. Inject it from a secret manager. Never log it, echo it, write it to fixtures, return it to the browser, include it in support output, or retain it in general profile storage. Sent does not return it in API responses.
 
-## Complete the profile
+## Complete a legacy profile
+
+Only deprecated `/v3/profiles` integrations use the callback below. New `/v3/sender-profiles` integrations check channel status directly. Do not call a completion endpoint for them.
 
 Call `POST /v3/profiles/{profileId}/complete` with the required `webHookUrl`:
 

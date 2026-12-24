@@ -16,14 +16,14 @@
 
 ## Operation catalog
 
-Ten operations cover profiles and their campaigns. None is available through MCP, so provisioning is REST-only.
+Use `POST /v3/sender-profiles` for new integrations. It requires `name` and `short_name` and has no completion callback. Check market and channel status with `GET /v3/sender-profiles/{id}`. The ten operations below describe deprecated endpoints for existing integrations. For live MCP profile operations, follow the skill’s separate Sender Profile workflow.
 
 | Operation | Purpose |
 | --- | --- |
 | `POST /v3/profiles` | Create a profile |
 | `GET /v3/profiles` | List profiles |
 | `GET /v3/profiles/{profileId}` | Read one profile, including current status |
-| `PATCH /v3/profiles/{profileId}` | Update configuration and number references |
+| `PATCH /v3/profiles/{profileId}` | Update legacy configuration |
 | `DELETE /v3/profiles/{profileId}` | Remove a profile |
 | `POST /v3/profiles/{profileId}/complete` | Start completion; requires `webHookUrl` |
 | `GET /v3/profiles/{profileId}/campaigns` | List campaigns |
@@ -41,10 +41,10 @@ Creation requires an organization API key whose owning email holds `admin`. An o
 | `icon` | string | — | Display asset |
 | `description` | string | — | Free text |
 | `short_name` | string | — | 3–11 chars, letters, numbers, spaces, at least one letter |
-| `allow_contact_sharing` | boolean | `false` | Exposes this profile's contacts outward |
-| `allow_template_sharing` | boolean | `false` | Exposes this profile's templates outward |
-| `inherit_contacts` | boolean | `true` | Consumes the organization's contacts |
-| `inherit_templates` | boolean | `true` | Consumes the organization's templates |
+| `allow_contact_sharing` | boolean | `false` | Ignored, always reads back false |
+| `allow_template_sharing` | boolean | `false` | Ignored, always reads back false |
+| `inherit_contacts` | boolean | `false` | Ignored, always reads back false |
+| `inherit_templates` | boolean | `false` | Ignored, always reads back false |
 | `inherit_tcr_brand` | boolean | `true` | Uses the organization's brand; forbids a `brand` object |
 | `inherit_tcr_campaign` | boolean | `true` | Inherited campaigns are read-only for this profile |
 | `billing_model` | enum | `profile` | `profile`, `organization`, or `profile_and_organization` |
@@ -60,7 +60,7 @@ Although creation requires only `name`, completion also requires `short_name`, `
 
 ## Update-only fields
 
-`PATCH /v3/profiles/{profileId}` accepts the create fields plus number references:
+`PATCH /v3/profiles/{profileId}` accepts these legacy fields. The two `_profile_id` fields are ignored.
 
 - `sending_phone_number_profile_id`
 - `sending_whatsapp_number_profile_id`
@@ -68,21 +68,21 @@ Although creation requires only `name`, completion also requires `short_name`, `
 - `whatsapp_phone_number`
 - `allow_number_change_during_onboarding`
 
-Model reference identifiers separately from literal numbers, and guard against cycles when one profile's sending number points at another profile that points back.
+A profile cannot use another profile’s sender. Set up its own sender through `channels.sms`.
 
 ## Inheritance and sharing matrix
 
-Inheritance pulls resources in; sharing pushes them out. They are independent.
+The legacy contact and template flags are ignored. Brand and campaign inheritance are separate decisions.
 
 | Configuration | Result |
 | --- | --- |
-| `inherit_contacts: true`, `allow_contact_sharing: false` | Reads organization contacts; does not expose its own |
-| `inherit_contacts: false`, `allow_contact_sharing: true` | Isolated contact store that other profiles may read |
+| `inherit_contacts`, `allow_contact_sharing` | Ignored |
+| `inherit_templates`, `allow_template_sharing` | Ignored |
 | `inherit_tcr_brand: true`, `inherit_tcr_campaign: true` | Fully inherited compliance posture; campaigns read-only here |
 | `inherit_tcr_brand: true`, `inherit_tcr_campaign: false` | Shared legal identity with per-tenant use cases — the common multi-tenant pattern |
 | `inherit_tcr_brand: false` | Dedicated brand supplied in the same create request |
 
-For tenant isolation, set `inherit_contacts` and `inherit_templates` to false explicitly, because both default to true and a silently inherited store means one tenant can read another's data model.
+Profiles see only their own records. The organization can see its profiles’ contacts and templates.
 
 ## Billing configuration
 
@@ -98,7 +98,7 @@ Effective balance follows this configuration, so a balance reading for a profile
 
 | Path | How | When |
 | --- | --- | --- |
-| Organization Embedded Signup | Sent Dashboard only; no public endpoint exists | The organization owns one WABA used across profiles |
+| Organization Embedded Signup | Sent Dashboard or a hosted signup link | The organization owns one WABA used across profiles |
 | Child inheritance | Omit `whatsapp_business_account` | Tenants share the organization's WABA |
 | Dedicated credentials | `whatsapp_business_account` with `waba_id` and `access_token` | The tenant owns its own WABA |
 
@@ -115,7 +115,7 @@ Requesting inheritance when the organization has no WABA configured returns `422
 
 Responses: `202` means processing started and contains no final status; `200` means the profile was already complete and the body carries a status.
 
-The callback body is `{profileId, success, status, timestamp}`, documented with `COMPLETED`, `SUBMITTED`, and `failed`. It is delivered **once, with no retry**, which drives three requirements: the receiver must be reachable before the completion call, the receiver must be idempotent on `profileId`, and a reconciliation job must poll `GET /v3/profiles/{profileId}` for profiles that have been awaiting completion beyond a timeout.
+Handle legacy callbacks idempotently. A `202` does not guarantee activation or delivery. If the callback is missing, reconcile via `GET /v3/profiles/{profileId}` before retrying. A failed attempt can leave partial setup.
 
 Note that this callback is not part of the `/v3/webhooks` subscription system and is not documented as carrying the `x-webhook-signature` scheme. Give each provisioning record a unique, hard-to-guess callback path, treat its payload as untrusted input, verify `profileId` against the record you created, and never take action on an unrecognized identifier. Polling the profile remains the recovery and reconciliation authority.
 

@@ -7,7 +7,7 @@
 | `GET /v3/conversations` | All of the calling customer's messages across conversations, newest first | `page` (>= 1), `page_size` (1–100) |
 | `GET /v3/conversations/{id}` | Messages within one conversation | `page` (>= 1), `page_size` (1–100) |
 
-Both are read-only. There is no create, update, delete, participant, or read-receipt operation, and no MCP tool covers conversations, so this is REST-only work even inside an MCP-authorized session. Out-of-range pagination values return `400`; missing credentials return `401`.
+Both are read-only. There is no create, update, delete, participant, or read-receipt operation. For a live thread where supported, use the contact ID and pagination described in the skill’s MCP workflow. Out-of-range pagination values return `400`; missing credentials return `401`.
 
 The OpenAPI summaries for these two operations are swapped relative to their descriptions — the list endpoint is summarized as "list conversation messages" while its description says messages across all conversations, and the single-conversation variant reads the opposite way. Trust the descriptions and the behavior above.
 

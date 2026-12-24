@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sent Business Onboarding"
+  short_description: "Review business verification and billing setup"
+  default_prompt: "Use $sent-onboarding to explain which business verification and billing steps I need to finish."

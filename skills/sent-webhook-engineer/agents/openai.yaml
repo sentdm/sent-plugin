@@ -1,4 +1,4 @@
 interface:
-  display_name: "Sent Webhook Engineer"
-  short_description: "Build and debug Sent webhook receivers"
-  default_prompt: "Use $sent-webhook-engineer to review my Sent webhook receiver and its signature verification."
+  display_name: "Sent Webhooks"
+  short_description: "Check webhook subscriptions and debug delivery receipts"
+  default_prompt: "Use $sent-webhook-engineer to find why my app stopped receiving delivery receipts."

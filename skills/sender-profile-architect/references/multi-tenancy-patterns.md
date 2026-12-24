@@ -8,7 +8,7 @@ Benefits:
 
 - profile-specific key issuance and revocation;
 - explicit organization-key scoping through `x-profile-id`;
-- separate inheritance and sharing choices;
+- profile-specific contacts and templates
 - clean tenant offboarding;
 - reliable number/profile and message/profile attribution.
 
@@ -22,7 +22,7 @@ A shared profile makes tenant credential isolation and webhook attribution appli
 
 ## Hybrid inheritance
 
-Common supported patterns include:
+The following flags apply to legacy `/v3/profiles`. For `/v3/sender-profiles` use explicit inheritance within `compliance` for each market.
 
 | Brand | Campaign | Flags |
 | --- | --- | --- |

@@ -5,7 +5,7 @@ cases:
     rationale: A date- and timezone-bounded dashboard volume query maps to dashboard.messages_sent.
   - query: "Look up whether this masked number is mobile-capable, without treating that as consent."
     expect: trigger
-    rationale: Number capability lookup is an explicit read-only analytics workflow with a consent caveat.
+    rationale: A paid recipient lookup checks capability without establishing consent.
   - query: "Compare Sent deliverability this month with last month using UTC for both periods."
     expect: trigger
     rationale: Aggregate deliverability comparison with a fixed timezone belongs here.
@@ -18,3 +18,9 @@ cases:
   - query: Give me last-week deliverability using dashboard.deliverability.
     expect: trigger
     rationale: Explain that the tool returns all-time data and cannot apply invented date filters.
+  - query: "Which of our US sender numbers can receive replies?"
+    expect: trigger
+    rationale: Read the account inventory with a country filter instead of a paid recipient lookup.
+  - query: "Which of my existing numbers can receive voice calls and two-way SMS?"
+    expect: trigger
+    rationale: Check active voice and SMS channels on owned numbers.

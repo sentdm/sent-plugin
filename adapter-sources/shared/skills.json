@@ -1,0 +1,163 @@
+{
+  "sent": {
+    "description": "Find the right Sent MCP tools and skills for AI voice agents, phone calls, SMS, WhatsApp Business and RCS messaging. Use for broad questions about Sent, first-time setup or requests that combine several tasks. Route a single clear request directly to its specialist.",
+    "display_name": "Sent AI Agents and Messaging",
+    "short_description": "Build AI voice agents and manage SMS, WhatsApp and RCS messaging",
+    "default_prompt": "Use $sent to show how Sent can handle phone calls and text reminders for my business.",
+    "examples": "“Can Sent handle both calls and texts?”, “Which Sent skill should I use?”"
+  },
+  "sent-messaging": {
+    "description": "Preview, send, schedule and track SMS, WhatsApp and RCS messages with approved Sent templates. Use for text messages, appointment reminders, order updates and delivery notifications. Check a message ID, trace delivery events, explain a failed or blocked message or investigate a timeout before retrying. Use messaging-performance-analyzer for delivery trends across many messages.",
+    "display_name": "Sent Messaging",
+    "short_description": "Send, schedule and track SMS, WhatsApp and RCS messages",
+    "default_prompt": "Use $sent-messaging to preview a scheduled SMS appointment reminder with my approved template.",
+    "examples": "“Schedule an SMS reminder”, “Did `msg_123` arrive?”, “The send timed out”"
+  },
+  "sent-contacts": {
+    "description": "Find, import or delete Sent contacts and review message counts by channel. Use for address book searches, bulk imports and contact management, including recording a contact’s opt-out where available.",
+    "display_name": "Sent Contacts",
+    "short_description": "Find and import contacts, check duplicates and message counts",
+    "default_prompt": "Use $sent-contacts to check this contact list for duplicates before import.",
+    "examples": "“import these contacts”, “record this opt-out”"
+  },
+  "sent-templates": {
+    "description": "Manage SMS, WhatsApp and RCS message templates through Sent MCP. Use to save a draft, submit a new template for review or check approval. Find templates by name or slug, inspect variables or delete a record. Route WhatsApp copywriting to waba-template-author and editor design to template-builder-ui.",
+    "display_name": "Sent Message Templates",
+    "short_description": "Create SMS, WhatsApp and RCS templates and check approval",
+    "default_prompt": "Use $sent-templates to find my approved WhatsApp order confirmation and list its variables.",
+    "examples": "“Find my WhatsApp order update”, “Submit a new template for review”"
+  },
+  "sent-analytics": {
+    "description": "Find Sent phone numbers and sender IDs, including numbers that take voice calls or receive SMS replies. Use for channel availability, recipient number lookup, SMS and WhatsApp volume by date, all-time deliverability and current contact count. Use messaging-performance-analyzer for message-level delivery failures.",
+    "display_name": "Sent Analytics",
+    "short_description": "Find numbers for voice and two-way SMS. Check delivery metrics",
+    "default_prompt": "Use $sent-analytics to find which of my numbers can take phone calls and receive SMS replies.",
+    "examples": "“Which numbers can take calls and texts?”, “How many messages went out last week?”"
+  },
+  "sent-account-readiness": {
+    "description": "Check Sent account scope, balance, KYC status and readiness without changing the account. Use for send preflight, onboarding blockers and whether a skipped step like automatic recharge affects completion. Route billing changes and business submission to sent-onboarding.",
+    "display_name": "Sent Account Readiness",
+    "short_description": "Check balance, business verification and sending status",
+    "default_prompt": "Use $sent-account-readiness to check which account steps still block my first SMS.",
+    "examples": "“am I ready to send?”, “check balance”, “what is blocking onboarding?”"
+  },
+  "sent-onboarding": {
+    "description": "Guide Sent business verification, corrections, card setup and automatic recharge within client permissions. In ChatGPT and Codex, explain verification and billing steps without collecting tax IDs or starting payments. For status alone use sent-account-readiness.",
+    "display_name": "Sent Business Onboarding",
+    "short_description": "Review business verification and billing setup",
+    "default_prompt": "Use $sent-onboarding to explain which business verification and billing steps I need to finish.",
+    "examples": "“finish verification”, “add a card”, “turn off automatic recharge”"
+  },
+  "sent-agents": {
+    "description": "Build Sent AI agents for voice calls and two-way messaging across SMS, WhatsApp and RCS. Use for an AI receptionist, an outbound calling agent, lead qualification or automated follow-up texts after inbound calls. Create or revise a draft in plain language and find out what blocks deployment. Set greetings and call transfers, answer Composer questions and assign contacts where available. Route RCS carrier registration to rcs-agent-onboarding.",
+    "display_name": "Sent Agents",
+    "short_description": "Build AI voice and messaging agents. Check deployment readiness",
+    "default_prompt": "Use $sent-agents to outline an AI agent that answers calls and follows up by SMS.",
+    "examples": "“Build an AI receptionist”, “Change the greeting”, “Why is my draft blocked?”"
+  },
+  "sent-feedback": {
+    "description": "Reports user-authorized feedback about Sent MCP tools to the Sent team. Use when the user asks to report a bug, request a missing feature, or pass along a confusing result or praise about Sent. Feedback is read by Sent staff; it does not open a support ticket or return an answer. Do not trigger for routine errors, issues unrelated to Sent, or a delivery investigation alone.",
+    "display_name": "Sent Feedback",
+    "short_description": "Report a Sent MCP bug or suggest a feature",
+    "default_prompt": "Use $sent-feedback to prepare a bug report about this tool result for my review.",
+    "examples": "“report this bug”, “request this feature”"
+  },
+  "sent-compliance": {
+    "description": "Retrieves live SMS sender compliance requirements and a setup plan by country and number type using Sent MCP tools. Use when a user asks what a market requires, which registration fields or documents to supply, whether an SMS sender can be provisioned here, or for the exact setup call. Use sms-10dlc-registration for US campaign content and policy, and separate WhatsApp or RCS onboarding skills for those channels.",
+    "display_name": "Sent SMS Compliance",
+    "short_description": "Check SMS sender requirements by country and number type",
+    "default_prompt": "Use $sent-compliance to list the documents I need for a US toll-free SMS number.",
+    "examples": "“what fields does this market need?”, “which documents are required?”"
+  },
+  "messaging-performance-analyzer": {
+    "description": "Analyzes Sent message delivery, webhook, and activity data to explain funnel drop-offs, delivery failures, read-rate gaps, channel fallback, and suspicious performance changes. Use when a user says MDR, delivery report, message activity, webhook event, failed messages, low delivery rate, RCS fallback, WhatsApp read rate, SMS filtering, campaign performance, or asks why messages did not arrive.",
+    "display_name": "Sent Delivery Reports",
+    "short_description": "Find failed texts, carrier errors and WhatsApp read rates",
+    "default_prompt": "Use $messaging-performance-analyzer to find the main cause of failed SMS messages in this delivery report.",
+    "examples": "“why did SMS delivery drop?”, “analyze this MDR”, “why are RCS messages falling back?”"
+  },
+  "sms-10dlc-registration": {
+    "description": "Prepares and validates Sent US A2P 10DLC brand and campaign registration through Sender Profiles, including inheritance, all campaign use cases, opt-in evidence, sample-message policy, autoresponses, sandbox validation, TCR status, and rejection remediation.",
+    "display_name": "Sent A2P 10DLC Registration",
+    "short_description": "Review US A2P 10DLC brand registration and SMS campaign opt-ins",
+    "default_prompt": "Use $sms-10dlc-registration to check my US SMS campaign for missing opt-in evidence.",
+    "examples": "“register a 10DLC campaign”, “TCR brand vetting”, “carrier filtering”, “opt-in proof”"
+  },
+  "waba-embedded-signup": {
+    "description": "Connect a WhatsApp Business Account (WABA) to Sent with Meta Embedded Signup. Use to get a signup link for an organization or Sender Profile. Map a phone number, check WABA inheritance, handle direct profile credentials or fix onboarding errors.",
+    "display_name": "Sent WhatsApp Business Signup",
+    "short_description": "Connect a WhatsApp Business Account with Meta Embedded Signup",
+    "default_prompt": "Use $waba-embedded-signup to check which Sender Profile should own my WhatsApp Business number.",
+    "examples": "“Connect WhatsApp Business”, “Get a signup link for this profile”"
+  },
+  "waba-template-author": {
+    "description": "Writes, classifies, validates, and repairs WhatsApp templates using the Sent v3 template definition contract. Use for utility, marketing, authentication, OTP, Meta review, rejected templates, variables, buttons, channel overrides, or submission-ready Sent payloads.",
+    "display_name": "Sent WhatsApp Templates",
+    "short_description": "Write WhatsApp templates and fix Meta review rejections",
+    "default_prompt": "Use $waba-template-author to draft a WhatsApp appointment reminder with a reschedule button.",
+    "examples": "“utility or marketing?”, “fix Meta rejection”, “draft an OTP template”"
+  },
+  "rcs-agent-onboarding": {
+    "description": "Prepare an RCS Business Messaging (RBM) agent for carrier approval and launch with Sent. Use for brand verification, launch evidence, Sender Profile readiness, suggestion chips, pinned-channel tests and SMS fallback. Use sent-agents for an AI voice or messaging agent.",
+    "display_name": "Sent RCS Business Messaging",
+    "short_description": "Prepare an RCS Business Messaging agent for carrier approval",
+    "default_prompt": "Use $rcs-agent-onboarding to check what my RCS agent still needs for carrier approval.",
+    "examples": "“onboard an RBM agent”, “RCS carrier approval”, “design SMS fallback”"
+  },
+  "sender-profile-architect": {
+    "description": "Designs Sent Sender Profile architecture for multi-tenant, multi-brand, and multi-channel systems. Use for API-key scoping, x-profile-id, isolation, inheritance, sharing, billing, WABA, 10DLC campaigns, webhooks, or tenant offboarding.",
+    "display_name": "Sent Multi-Tenant Messaging",
+    "short_description": "Plan Sender Profiles for separate brands and customers",
+    "default_prompt": "Use $sender-profile-architect to plan how each tenant can use its own numbers and WhatsApp account.",
+    "examples": "“model 50 messaging tenants”, “profile per brand?”, “route webhooks by tenant”"
+  },
+  "template-builder-ui": {
+    "description": "Designs and audits tenant-facing Sent template builders, previews, validation, lifecycle UX, and API payload mapping. Use for template editor forms, variables, channel overrides, WhatsApp review, RCS suggestion chips, authentication templates, and safe submission flows.",
+    "display_name": "Sent Template Builder UI",
+    "short_description": "Design an editor for SMS, WhatsApp and RCS templates",
+    "default_prompt": "Use $template-builder-ui to review how my editor previews variables and displays approval status.",
+    "examples": "“build a WhatsApp template editor”, “design template validation”, “handle approval states”"
+  },
+  "sent-integration-starter": {
+    "description": "Stands up a production-ready Sent v3 integration in an existing codebase — SDK selection and client construction, x-api-key configuration, idempotent sends, retry and rate-limit handling, the 46-code error catalog, sandbox verification, and a verified webhook receiver. Use when adding Sent to an app for the first time, choosing an SDK or framework wiring, handling 429 or 409 responses, deciding what to log, or hardening an integration before launch.",
+    "display_name": "Sent API Integration",
+    "short_description": "Add the Sent messaging API and SDK to your app",
+    "default_prompt": "Use $sent-integration-starter to show where to add SMS order alerts and handle retries in this app.",
+    "examples": "“add Sent to our app”, “what retry policy?”, “are we production ready?”"
+  },
+  "sent-webhook-engineer": {
+    "description": "List registered Sent webhook endpoints and debug v3 webhook receivers. Use to inspect subscriptions, verify signatures, diagnose delivery failures, handle retries, recover disabled endpoints or rotate signing secrets.",
+    "display_name": "Sent Webhooks",
+    "short_description": "Check webhook subscriptions and debug delivery receipts",
+    "default_prompt": "Use $sent-webhook-engineer to find why my app stopped receiving delivery receipts.",
+    "examples": "“show active webhook hosts”, “why did this endpoint go inactive?”"
+  },
+  "sent-routing-strategist": {
+    "description": "Decides how a Sent message should reach the recipient — automatic routing versus a pinned channel, what the channel array actually does, how fallback and reroute work, and why a message ended as FAILED, FILTERED, BLOCKED, or channel \"auto\". Use when choosing the channel field, expecting WhatsApp-to-SMS fallback, debugging an unexpected route or duplicate charges from multiple channels, or interpreting message status and activity evidence.",
+    "display_name": "Sent Message Routing",
+    "short_description": "Plan SMS fallback and diagnose duplicate messages",
+    "default_prompt": "Use $sent-routing-strategist to explain how to fall back from RCS to SMS without duplicate texts.",
+    "examples": "“RCS then SMS fallback?”, “why is channel auto?”, “recipients got two messages”"
+  },
+  "sent-two-way-messaging": {
+    "description": "Read a contact’s Sent conversation where available and design inbound messaging flows. Use for two-way SMS, customer reply history, STOP and START keywords, WhatsApp reply windows, RCS STOP chips and support inboxes.",
+    "display_name": "Sent Two-Way Messaging",
+    "short_description": "Design SMS and WhatsApp replies and handle opt-out keywords",
+    "default_prompt": "Use $sent-two-way-messaging to design a support inbox for SMS and WhatsApp replies.",
+    "examples": "“show this contact’s thread”, “how do we handle STOP?”"
+  },
+  "sent-profile-provisioning": {
+    "description": "Lists, inspects, creates, updates, and deletes Sender Profiles through Sent MCP tools and guides the REST lifecycle. Use to choose profile billing, set who receives event notifications, manage inheritance, troubleshoot completion callbacks, register campaigns or administer users and roles.",
+    "display_name": "Sent Sender Profiles",
+    "short_description": "Review Sender Profiles, billing and notification settings",
+    "default_prompt": "Use $sent-profile-provisioning to check who pays for each profile and who gets its notifications.",
+    "examples": "“create a profile via the API”, “completion callback never arrived”, “invite a developer”"
+  },
+  "migrate-to-sent": {
+    "description": "Plans and executes a migration from Twilio, Sinch, Infobip, Vonage, or MessageBird/Bird to Sent v3 — mapping send calls, status vocabularies, webhook signature schemes, opt-out stores, templates, and tenancy models, then cutting over safely with dual-run and rollback. Use when replacing an incumbent CPaaS provider, translating provider code or webhook handlers to Sent, or planning a phased cutover and its verification gates.",
+    "display_name": "Migrate to Sent",
+    "short_description": "Move SMS and WhatsApp from Twilio or another provider",
+    "default_prompt": "Use $migrate-to-sent to map this app’s Twilio SMS calls and status callbacks to Sent.",
+    "examples": "“moving off Sinch”, “Vonage failover equivalent”, “dual-run comparison metrics”"
+  }
+}

@@ -1,7 +1,42 @@
 {
   "display_name": "Sent",
-  "short_description": "SMS, WhatsApp & RCS messaging",
-  "long_description": "Send SMS, WhatsApp, and RCS messages and manage contacts, templates, Sender Profiles, and analytics through the Sent MCP server. Specialist skills cover US A2P 10DLC registration, WhatsApp Business (WABA) templates and embedded signup, RCS agent launch, webhook receivers with signature verification, channel routing, two-way messaging, delivery diagnosis, SDK integration, and staged migration from another CPaaS provider.",
+  "description": "Draft AI voice and messaging agents with Sent Agents enabled. Plan an AI receptionist, appointment reminders or customer follow-ups. Deploy agents through the Sent Dashboard or API. Use Sent MCP to send and schedule messages, troubleshoot delivery failures and prepare A2P 10DLC registration. Includes API integration and Twilio migration guides.",
+  "short_description": "AI voice and messaging agents",
+  "long_description": "Draft AI agents that answer calls, exchange messages and complete tasks using the tools your business already uses. Working with a live account requires Sent authorization.\n\nWith Sent Agents enabled, describe what you want an agent to accomplish in plain language. Create an AI receptionist that answers calls, checks availability, reschedules appointments and sends confirmations by text. Build an outbound agent that qualifies leads, follows up with prospects and transfers interested callers to your team. Review the draft before deploying it through the Sent Dashboard or API.\n\nUse Sender Profiles to separate the numbers, contacts and conversations of businesses on your platform. Agent actions depend on the channels and tools you connect.\n\nYou can also build directly on Sent’s Messaging and Voice APIs. Add two-way SMS, MMS, WhatsApp, RCS and phone calls to your application. From ChatGPT or Codex, use Sent MCP to find phone numbers, connect WhatsApp Business, import contacts, create templates, schedule messages, read replies and investigate delivery failures.\n\nUse the plugin’s $skill_count skills to integrate Sent into your application, configure automatic message routing, verify webhook signatures, prepare US A2P 10DLC registration, launch RCS messaging or migrate from Twilio.",
+  "chatgpt_description": "Draft agents for phone calls and messaging with Sent Agents enabled. Send and manage SMS, WhatsApp and RCS messages directly from ChatGPT with Sent.\n\nDescribe what you want your agent to do. Draft an AI receptionist that answers calls, checks a connected calendar, books appointments and texts customers a confirmation. Or build an outbound agent that follows up with leads, qualifies prospects and transfers calls to your team. Customize its instructions, greeting and language, then review the draft before deploying it through Sent.\n\nIf you run a software platform, give each business its own agent, phone number and connected tools. Sent runs the agents and keeps each business’s conversations, contacts and permissions separate.\n\nYou can also use Sent directly in ChatGPT to import contacts, connect WhatsApp Business, create message templates and schedule reminders or order updates up to 30 days ahead. Read customer replies, check whether a message was delivered and investigate failed deliveries.\n\nFind phone numbers, review registration requirements by country and business verification status, manage Sender Profiles and monitor message volume and deliverability.",
+  "marketplace_description": "Build AI voice and messaging agents, automate customer conversations and integrate SMS, WhatsApp, RCS and calling into your app with the official Sent MCP plugin for Claude Code.",
+  "keywords": [
+    "sent",
+    "sent-agents",
+    "ai-agents",
+    "voice",
+    "voice-agents",
+    "conversational-ai",
+    "ai-receptionist",
+    "business-messaging",
+    "sms",
+    "sms-api",
+    "whatsapp",
+    "whatsapp-business-api",
+    "waba",
+    "rcs",
+    "rbm",
+    "rcs-business-messaging",
+    "two-way-messaging",
+    "otp",
+    "message-templates",
+    "a2p",
+    "10dlc",
+    "deliverability",
+    "webhooks",
+    "mcp",
+    "agent-skills"
+  ],
+  "featured_skills": [
+    "sent-agents",
+    "waba-template-author",
+    "sent-routing-strategist"
+  ],
   "developer_name": "Sent",
   "category": "Productivity",
   "capabilities": [
@@ -11,11 +46,5 @@
   "website_url": "https://github.com/sentdm/sent-plugin#readme",
   "privacy_policy_url": "https://www.sent.dm/en/legal/privacy-policy",
   "terms_of_service_url": "https://www.sent.dm/en/legal/terms-of-service",
-  "default_prompts": [
-    "Use $sent-integration-starter to review how this application should integrate Sent safely.",
-    "Use $sent-routing-strategist to explain the safest channel and reroute policy for this workflow.",
-    "Use $migrate-to-sent to plan a staged migration from our current messaging provider."
-  ],
-  "marketplace_description": "Official Sent skills and remote MCP integration for messaging engineering, operations, migration, and specialist channel workflows.",
   "support_url": "https://www.sent.dm/en/company/contact-support"
 }

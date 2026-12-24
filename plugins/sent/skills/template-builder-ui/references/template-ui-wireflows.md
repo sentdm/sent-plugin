@@ -2,9 +2,9 @@
 
 ## New draft
 
-`intent → multiChannel body → variables → overrides → optional components → previews → validation → draft save`
+`intent → shared body or SMS and WhatsApp pair → variables → overrides → optional components → previews → validation → draft save`
 
-- The internal draft may have a product label, but serialization drops it because create does not accept top-level `name`.
+- Serialize the optional `name` when the user supplies one. Leave it blank for a generated name.
 - Variable insertion writes the placeholder and entity together.
 - Switching a channel override off preserves it locally until the user confirms deletion.
 

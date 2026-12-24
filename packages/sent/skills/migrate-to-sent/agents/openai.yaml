@@ -1,4 +1,4 @@
 interface:
   display_name: "Migrate to Sent"
-  short_description: "Move from another CPaaS provider to Sent"
-  default_prompt: "Use $migrate-to-sent to plan our move from our current messaging provider to Sent."
+  short_description: "Move SMS and WhatsApp from Twilio or another provider"
+  default_prompt: "Use $migrate-to-sent to map this app’s Twilio SMS calls and status callbacks to Sent."

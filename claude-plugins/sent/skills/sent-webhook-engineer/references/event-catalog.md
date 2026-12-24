@@ -13,13 +13,13 @@
 
 ## Envelope shape
 
-Every delivery carries a `field` naming the event family. Message events add an `event` naming the transition. Template events carry neither `event` nor `sub_type`, and adding either to a template payload is a contract error.
+Route by `field` first. Message events always include `event`. For template events, read `payload.status`. Sent includes `event` for published transitions and omits it for unmapped statuses.
 
 ```json
 {
   "field": "message",
   "event": "message.delivered",
-  "value": {
+  "payload": {
     "message_id": "8ba7b830-9dad-11d1-80b4-00c04fd430c8",
     "message_status": "DELIVERED",
     "channel": "sms",
@@ -55,7 +55,7 @@ Payload fields on status events include `message_id`, `message_status`, `channel
 {
   "field": "message",
   "event": "message.received",
-  "value": {
+  "payload": {
     "message_id": "6c1b0a99-2d7e-4c3e-8a5f-9f4e6a2c0b1d",
     "account_id": "3f1a7c22-5d8e-4b90-91a2-6c4d0e8f7b31",
     "inbound_number": "+14155550123",
@@ -75,7 +75,8 @@ Payload fields on status events include `message_id`, `message_status`, `channel
 ```json
 {
   "field": "templates",
-  "value": {
+  "event": "templates.approved",
+  "payload": {
     "account_id": "3f1a7c22-5d8e-4b90-91a2-6c4d0e8f7b31",
     "template_id": "7ba7b820-9dad-11d1-80b4-00c04fd430c8",
     "template_name": "order_confirmation",
@@ -130,15 +131,14 @@ Only route-level or carrier-level failures trigger a reroute. Recipient-level an
 
 ## Handler skeleton
 
+After verification, pass `webhook-id` for version 2 or `X-Webhook-Event-ID` for version 1 as `delivery_id`.
+
 ```python
-from hashlib import sha256
-
-
-def handle(event: dict, raw_body: bytes) -> None:
+def handle(event: dict, delivery_id: str) -> None:
     field = event.get("field")
-    value = event.get("value", {})
+    value = event.get("payload", {})
 
-    if not record_receipt_once(sha256(raw_body).hexdigest(), event):
+    if not record_receipt_once(delivery_id, event):
         return                         # exact transport retry; still answer 200
 
     if field == "templates":

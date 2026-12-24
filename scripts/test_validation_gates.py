@@ -73,6 +73,25 @@ def adapter_drift(root: Path) -> None:
     path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 
 
+def readme_drift(root: Path) -> None:
+    path = root / "README.md"
+    path.write_text(path.read_text() + "\nOutdated description.\n")
+
+
+def chatgpt_listing_drift(root: Path) -> None:
+    path = root / "chatgpt-app-submission.json"
+    submission = json.loads(path.read_text())
+    submission["app_info"]["subtitle"] = "Old subtitle"
+    path.write_text(json.dumps(submission, indent=2, ensure_ascii=False) + "\n")
+
+
+def skill_copy_drift(root: Path) -> None:
+    path = root / "adapter-sources/shared/skills.json"
+    skills = json.loads(path.read_text())
+    skills["sent-messaging"]["short_description"] = "Schedule an approved message and review its status"
+    path.write_text(json.dumps(skills))
+
+
 def missing_root_mcp(root: Path) -> None:
     (root / "mcp.json").unlink()
 
@@ -125,9 +144,11 @@ def duplicate_skill_display_name(root: Path) -> None:
 
 
 def unsafe_marketplace_prompt(root: Path) -> None:
-    path = root / "adapter-sources" / "shared" / "marketplace.json"
+    shared = root / "adapter-sources" / "shared"
+    name = json.loads((shared / "marketplace.json").read_text())["featured_skills"][0]
+    path = shared / "skills.json"
     catalog = json.loads(path.read_text(encoding="utf-8"))
-    catalog["default_prompts"][0] = "Use $sent-account-readiness to send a message."
+    catalog[name]["default_prompt"] = "Use $" + name + " to send a message."
     path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
 
 
@@ -206,6 +227,11 @@ def template_sub_type(root: Path) -> None:
     path.write_text(content.replace('  "field": "templates",\n', '  "field": "templates",\n  "sub_type": "template.approved",\n', 1), encoding="utf-8")
 
 
+def wrong_template_event(root: Path) -> None:
+    path = root / "packages/sent/skills/template-builder-ui/references/template-status-handling.md"
+    path.write_text(path.read_text().replace('"templates.category_updated"', '"templates.approved"'))
+
+
 def ordered_channel_fallback(root: Path) -> None:
     path = root / "packages" / "sent" / "skills" / "rcs-agent-onboarding" / "SKILL.md"
     with path.open("a", encoding="utf-8") as handle:
@@ -230,7 +256,7 @@ def thick_claude_command(root: Path) -> None:
 def contract_manifest_drift(root: Path) -> None:
     path = root / "schemas" / "sent" / "v3-contract-manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
-    manifest["template_create"]["body_max_length"] = 1028
+    manifest["template_create"]["body_max_lengths"]["sms"] = 1028
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
@@ -384,6 +410,9 @@ CASES: tuple[tuple[str, Mutation, str], ...] = (
     ("symlink containment", escaping_symlink, "symlink escapes package"),
     ("one eval per skill", missing_eval, "eval set must exactly match public skills"),
     ("generated adapter drift", adapter_drift, "adapter drift detected"),
+    ("repository README drift", readme_drift, "generated file differs: README.md"),
+    ("ChatGPT copy drift", chatgpt_listing_drift, "generated file differs: chatgpt-app-submission.json"),
+    ("stale portable skill card", skill_copy_drift, "generated file differs: packages/sent/skills/sent-messaging/agents/openai.yaml"),
     ("repository-root plugin discovery", missing_root_mcp, "repository root must contain mcp.json"),
     ("required listing URLs", missing_listing_url, "Codex websiteURL must be an HTTPS URL"),
     ("README skill catalog coverage", missing_readme_catalog_entry, "skill catalog does not link"),
@@ -403,6 +432,7 @@ CASES: tuple[tuple[str, Mutation, str], ...] = (
     ("documentation source skills", invalid_documentation_source_skill, "invalid affected_skills"),
     ("retired brand endpoint", retired_brand_endpoint, "retired endpoint"),
     ("template webhook envelope", template_sub_type, "template webhook example uses sub_type"),
+    ("template webhook subtype", wrong_template_event, "template webhook event does not match payload.status"),
     ("ordered channel fallback", ordered_channel_fallback, "explicit RCS/SMS array"),
     (
         "untrusted RCS evidence boundary",
@@ -410,7 +440,7 @@ CASES: tuple[tuple[str, Mutation, str], ...] = (
         "security boundary labels launch evidence as untrusted data",
     ),
     ("thin Claude command", thick_claude_command, "thin wrapper"),
-    ("checked-in contract manifest", contract_manifest_drift, "template body limit must be 1,024"),
+    ("checked-in contract manifest", contract_manifest_drift, "template body limits must match each channel"),
 )
 
 
